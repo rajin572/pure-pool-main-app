@@ -1,0 +1,79 @@
+/** Quote contract types (backend `Quote` model, customer projection of `GET /quotes` and `GET /quotes/:id`). */
+
+export type QuoteKind = "INSTALLATION" | "REPAIR" | "EXTRA" | "OTHER";
+/** Draft states (`TO_PRICE`, `DRAFT`) are never returned to a customer. */
+export type QuoteStatus = "SENT" | "ACCEPTED" | "DECLINED" | "EXPIRED" | "CANCELLED";
+export type QuoteTab = "pending" | "accepted" | "past";
+
+export type QuoteDeclineReason = "TOO_EXPENSIVE" | "ANOTHER_QUOTE" | "NOT_NEEDED_NOW" | "DISCUSS_FIRST" | "OTHER";
+
+export interface QuoteLineItem {
+  description: string;
+  details?: string;
+  quantity: number;
+  unitPrice: number;
+  total: number;
+}
+
+export interface QuoteTechnician {
+  id: string;
+  name: string;
+  avatarUrl?: string | null;
+  jobTitle?: string;
+  area?: string;
+}
+
+export interface Quote {
+  _id: string;
+  id?: string;
+  number?: string;
+  kind: QuoteKind;
+  status: QuoteStatus;
+  title?: string;
+  /** populated `{ _id, name }` (list and detail) */
+  poolId?: { _id: string; name?: string } | string | null;
+  items?: QuoteLineItem[];
+  subtotal?: number;
+  taxRate?: number;
+  taxAmount?: number;
+  total?: number;
+  currency?: string;
+  validUntil?: string;
+  sentAt?: string;
+  createdAt?: string;
+  /** note written by the technician for the customer */
+  customerNote?: string;
+  /** message from the office, set when pricing */
+  message?: string;
+  photos?: string[];
+  acceptedAt?: string;
+  declinedAt?: string;
+  declineReason?: QuoteDeclineReason;
+  declineNote?: string;
+  signatureRequired?: boolean;
+  repairBillingStatus?: string;
+  contractId?: string;
+  invoiceId?: string;
+  /** detail only */
+  technician?: QuoteTechnician | null;
+  /** days until `validUntil` (negative when past), null when no deadline */
+  daysLeft: number | null;
+}
+
+/** `POST /quotes/:id/respond` → data */
+export interface QuoteRespondResult {
+  quote: Quote;
+  contractId?: string;
+  nextStep: "SIGN_CONTRACT" | "SIGN_REPAIR" | "PAY_INVOICE" | null;
+}
+
+export interface QuoteListQuery {
+  tab: QuoteTab;
+  page?: number;
+  limit?: number;
+}
+
+/** strict body of `POST /quotes/:id/respond` */
+export type QuoteRespondBody =
+  | { accept: true }
+  | { accept: false; reason?: QuoteDeclineReason; note?: string };

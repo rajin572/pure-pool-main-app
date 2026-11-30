@@ -1,0 +1,45 @@
+import { baseApi } from "@/api/baseApi";
+import { ENDPOINTS } from "@/api/endpoints";
+import type {
+  ApiResponse,
+  DocumentQuery,
+  PoolDetails,
+  PoolDocument,
+  PoolEquipment,
+  PoolListItem,
+  PoolWater,
+} from "@/api/types";
+
+/** Pools (task 06): `GET /pools`, `/pools/:id`, `/pools/:id/water`, `/pools/:id/equipment` and `GET /documents`. */
+export const poolApi = baseApi.injectEndpoints({
+  endpoints: (b) => ({
+    getPools: b.query<ApiResponse<PoolListItem[]>, void>({
+      query: () => ({ url: ENDPOINTS.pools, params: { limit: 100 } }),
+      providesTags: ["Pool"],
+    }),
+    getPool: b.query<ApiResponse<PoolDetails>, string>({
+      query: (id) => ENDPOINTS.pool(id),
+      providesTags: (_r, _e, id) => [{ type: "Pool", id }],
+    }),
+    getPoolWater: b.query<ApiResponse<PoolWater>, string>({
+      query: (id) => ENDPOINTS.poolWater(id),
+      providesTags: (_r, _e, id) => [{ type: "Pool", id }],
+    }),
+    getPoolEquipment: b.query<ApiResponse<PoolEquipment[]>, string>({
+      query: (id) => ({ url: ENDPOINTS.poolEquipment(id), params: { limit: 100 } }),
+      providesTags: (_r, _e, id) => [{ type: "Pool", id }],
+    }),
+    getDocuments: b.query<ApiResponse<PoolDocument[]>, DocumentQuery | void>({
+      query: (arg) => ({ url: ENDPOINTS.documents, params: { limit: 100, ...(arg ?? {}) } }),
+      providesTags: ["Document"],
+    }),
+  }),
+});
+
+export const {
+  useGetPoolsQuery,
+  useGetPoolQuery,
+  useGetPoolWaterQuery,
+  useGetPoolEquipmentQuery,
+  useGetDocumentsQuery,
+} = poolApi;
