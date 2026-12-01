@@ -14,6 +14,7 @@ import { useGetUnreadCountQuery } from "@/api/notificationApi";
 import { useGetPoolQuery, useGetPoolsQuery } from "@/api/poolApi";
 import QueryState from "@/components/ui/QueryState";
 import { money, useOutstanding } from "@/features/payments/invoiceView";
+import { CARD_PAYMENTS_ENABLED } from "@/features/payments/usePayInvoice";
 import { assetUrl } from "@/lib/asset";
 import { MONTHS, MONTHS_LONG, WEEKDAYS, formatDayMonthYear } from "@/lib/format";
 import { go } from "@/features/profile/nav";
@@ -319,8 +320,8 @@ function MaintenanceSection() {
 
 // ─── Balance ──────────────────────────────────────────────────
 function BalanceSection() {
-  // sum of the outstanding invoices and the earliest due date (the backend has no aggregate); Pay Now stays hidden until app payments exist
-  const { isLoading, error, balance, nextDue, refetch } = useOutstanding();
+  // sum of the outstanding invoices and the earliest due date (the backend has no aggregate); Pay Now opens the invoice due first
+  const { isLoading, error, balance, nextDue, next, refetch } = useOutstanding();
   return (
     <View>
       <SectionTitle>Balance</SectionTitle>
@@ -340,6 +341,17 @@ function BalanceSection() {
             </AppText>
           </View>
         </QueryState>
+        {CARD_PAYMENTS_ENABLED && next ? (
+          <Pressable
+            onPress={() => router.push({ pathname: "/(main)/invoice-details", params: { id: next._id } } as unknown as Href)}
+          >
+            <GradientView cls="h-10 px-[18px] rounded-[10px] items-center justify-center">
+              <AppText weight="bold" cls="text-[13px] text-white">
+                Pay Now
+              </AppText>
+            </GradientView>
+          </Pressable>
+        ) : null}
       </Pressable>
     </View>
   );

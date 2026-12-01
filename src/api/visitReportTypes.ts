@@ -19,6 +19,13 @@ export interface ReportChemical {
   name: string;
   quantity: number;
   unit?: string;
+  /** always a non-empty string */
+  description?: string;
+}
+
+export interface ReportTechnician {
+  name: string;
+  avatarUrl?: string;
 }
 
 export interface ReportPart {
@@ -40,6 +47,12 @@ export interface VisitReport {
   chemicals: ReportChemical[];
   parts: ReportPart[];
   customerNotes?: string;
+  /** may be empty */
+  recommendation?: string;
+  technician?: ReportTechnician | null;
+  /** ISO: when the technician arrived / left */
+  arrivedAt?: string;
+  departedAt?: string;
   durationMinutes?: number;
   approvedAt?: string;
   updatedAt?: string;

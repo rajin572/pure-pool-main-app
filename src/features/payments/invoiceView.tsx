@@ -56,5 +56,9 @@ export function useOutstanding() {
   const balance = Math.round(rows.reduce((sum, i) => sum + (i.balanceDue || 0), 0) * 100) / 100;
   const dues = rows.map((i) => i.dueAt).filter((d): d is string => !!d);
   const nextDue = dues.length ? dues.reduce((a, b) => (new Date(a) <= new Date(b) ? a : b)) : undefined;
-  return { ...query, rows, balance, nextDue, partial: (query.data?.meta?.total ?? 0) > rows.length };
+  // the payable invoice to offer first: earliest due date, undated ones last
+  const next = rows
+    .filter((i) => i.status === "ISSUED")
+    .sort((a, b) => new Date(a.dueAt ?? "9999-12-31").getTime() - new Date(b.dueAt ?? "9999-12-31").getTime())[0];
+  return { ...query, rows, next, balance, nextDue, partial: (query.data?.meta?.total ?? 0) > rows.length };
 }

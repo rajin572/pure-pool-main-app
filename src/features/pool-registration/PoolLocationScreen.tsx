@@ -1,8 +1,10 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Modal, Pressable, Text, useWindowDimensions, View } from "react-native";
+import { autocompleteAddress, getPlaceDetails, newSessionToken, PLACES_ENABLED, type PlaceSuggestion } from "@/lib/places";
 import tw, { colors } from "@/lib/tailwind";
 import { ErrorText, FLUTTER_RED, FieldLabel, InputField, PageShell, PrimaryButton, TextArea } from "./components";
 import {
+  applyPickedPlace,
   cityOptions,
   continueFromPoolLocation,
   setAccessInstructions,
@@ -79,6 +81,72 @@ function CityDropdown() {
   );
 }
 
+/**
+ * Pool address input with Google Places suggestions (debounced 300 ms). Picking one fills address, postal code and
+ * city and keeps its coordinates; typing by hand still works and sends no coordinates. Without a key, or when a
+ * call fails, it is just the plain input.
+ */
+function AddressField() {
+  const s = usePoolRegistration();
+  const [suggestions, setSuggestions] = useState<PlaceSuggestion[]>([]);
+  const [query, setQuery] = useState("");
+  const session = useRef(newSessionToken());
+
+  useEffect(() => {
+    if (!PLACES_ENABLED) return;
+    if (query.trim().length < 3) return;
+    const ctrl = new AbortController();
+    const timer = setTimeout(async () => {
+      const found = await autocompleteAddress(query, session.current, ctrl.signal);
+      if (!ctrl.signal.aborted) setSuggestions(found);
+    }, 300);
+    return () => {
+      clearTimeout(timer);
+      ctrl.abort();
+    };
+  }, [query]);
+
+  const onChange = (v: string) => {
+    setAddress(v);
+    setQuery(v);
+    if (v.trim().length < 3) setSuggestions([]);
+  };
+
+  const pick = async (item: PlaceSuggestion) => {
+    setQuery("");
+    setSuggestions([]);
+    const details = await getPlaceDetails(item.placeId, session.current);
+    session.current = newSessionToken(); // the session ends with the details call
+    if (details) applyPickedPlace(details);
+    else setAddress(item.main); // details failed: keep the plain text, no coordinates
+  };
+
+  return (
+    <View>
+      <InputField value={s.address} onChangeText={onChange} hint="Enter Pool Address" error={s.addressError} />
+      {suggestions.length > 0 ? (
+        <View style={tw`mt-1 bg-white rounded-xl border border-line overflow-hidden`}>
+          {suggestions.map((item, i) => (
+            <Pressable key={item.placeId} onPress={() => pick(item)} style={tw`px-4 py-3 ${i > 0 ? "border-t border-line" : ""}`}>
+              <Text style={tw`text-sm text-ink-dark`} numberOfLines={1}>
+                {item.main}
+              </Text>
+              {item.secondary ? (
+                <Text style={tw`text-xs text-muted mt-0.5`} numberOfLines={1}>
+                  {item.secondary}
+                </Text>
+              ) : null}
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
+      {PLACES_ENABLED && !s.coords && s.address.trim().length > 0 && suggestions.length === 0 ? (
+        <Text style={tw`mt-1 pl-1 text-xs text-muted`}>Pick a suggestion so our technicians can find the pool faster</Text>
+      ) : null}
+    </View>
+  );
+}
+
 export default function PoolLocationScreen() {
   const s = usePoolRegistration();
 
@@ -88,7 +156,7 @@ export default function PoolLocationScreen() {
 
       <FieldLabel text="Pool Address" />
       <View style={tw`h-[6px]`} />
-      <InputField value={s.address} onChangeText={setAddress} hint="Enter Pool Address" error={s.addressError} />
+      <AddressField />
 
       <View style={tw`h-[14px]`} />
 

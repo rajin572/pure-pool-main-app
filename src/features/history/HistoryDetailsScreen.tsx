@@ -1,3 +1,4 @@
+import { Image } from "expo-image";
 import { useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Fragment, ReactNode, useMemo } from "react";
@@ -8,6 +9,7 @@ import { useGetVisitReportQuery } from "@/api/visitReportApi";
 import type { VisitReport } from "@/api/visitReportTypes";
 import { AppText } from "@/components/ui/AppText";
 import FlutterIcon from "@/components/ui/FlutterIcon";
+import PdfDownloadButton from "@/components/ui/PdfDownloadButton";
 import QueryState from "@/components/ui/QueryState";
 import ScreenHeader from "@/components/ui/ScreenHeader";
 import { toChemistryReading } from "@/features/pools/poolView";
@@ -18,7 +20,7 @@ import tw, { colors } from "@/lib/tailwind";
 import BeforeAfter from "./BeforeAfter";
 import type { ChemistryReading } from "./chemistryReading";
 import RangeBar from "./RangeBar";
-import { evaluateReport } from "./reportView";
+import { evaluateReport, timeText } from "./reportView";
 
 const GREEN = "#22C55E";
 
@@ -101,13 +103,21 @@ function ReportDetails({
   const done = (report.checklist ?? []).filter((c) => c.done && c.task);
   const chemicals = report.chemicals ?? [];
   const notes = report.customerNotes?.trim();
-  const technicianName = str(params.technicianName);
-  const technicianLine = [
-    str(params.technicianTitle),
-    report.durationMinutes && report.durationMinutes > 0 ? `${report.durationMinutes} min` : "",
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  const recommendation = report.recommendation?.trim();
+  const technicianName = report.technician?.name || str(params.technicianName);
+  const avatar = assetUrl(report.technician?.avatarUrl);
+  const arrival = timeText(report.arrivedAt);
+  const departure = timeText(report.departedAt);
+  const minutes = report.durationMinutes && report.durationMinutes > 0 ? `${report.durationMinutes} min` : "";
+  const technicianLine =
+    arrival || departure
+      ? [
+          [arrival && `Arrival ${arrival}`, departure && `Departure ${departure}`].filter(Boolean).join(" · "),
+          minutes && `(${minutes})`,
+        ]
+          .filter(Boolean)
+          .join(" ")
+      : [str(params.technicianTitle), minutes].filter(Boolean).join(" · ");
   const poolName = str(params.poolName);
   const date = formatDayMonthYear(str(params.date) || report.approvedAt);
   const hasReadings = (report.waterReadings ?? []).length > 0;
@@ -123,7 +133,7 @@ function ReportDetails({
       >
         <BeforeAfter before={before} after={after} />
         <View style={tw`px-4 pt-3 pb-4`}>
-          {/* Pool name, date, technician (from the list row: the report endpoint does not return them) */}
+          {/* Pool name and date come from the list row; the technician, arrival and departure from the report */}
           <View>
             {poolName ? (
               <AppText weight="semibold" cls="text-[13px] text-primary">
@@ -136,15 +146,25 @@ function ReportDetails({
               </AppText>
             ) : null}
             {technicianName ? (
-              <View style={tw`mt-[10px]`}>
-                <AppText weight="bold" cls="text-base text-ink">
-                  {technicianName}
-                </AppText>
-                {technicianLine ? (
-                  <AppText weight="semibold" cls="text-xs text-muted">
-                    {technicianLine}
+              <View style={tw`mt-[10px] flex-row items-center`}>
+                {/* Flutter CircleAvatar(radius 20) */}
+                <View style={tw`w-10 h-10 rounded-full bg-[#E5E7EB] items-center justify-center overflow-hidden`}>
+                  {avatar ? (
+                    <Image source={{ uri: avatar }} style={tw`w-full h-full`} contentFit="cover" />
+                  ) : (
+                    <FlutterIcon name="person-outline" size={20} color={colors.muted} />
+                  )}
+                </View>
+                <View style={tw`flex-1 ml-[10px]`}>
+                  <AppText weight="bold" cls="text-base text-ink">
+                    {technicianName}
                   </AppText>
-                ) : null}
+                  {technicianLine ? (
+                    <AppText weight="semibold" cls="text-xs text-muted">
+                      {technicianLine}
+                    </AppText>
+                  ) : null}
+                </View>
               </View>
             ) : null}
           </View>
@@ -210,6 +230,11 @@ function ReportDetails({
                         <AppText weight="bold" cls="text-sm text-ink">
                           {c.name}
                         </AppText>
+                        {c.description ? (
+                          <AppText weight="medium" cls="mt-[2px] text-sm text-[#5E6062]">
+                            {c.description}
+                          </AppText>
+                        ) : null}
                       </View>
                       <AppText weight="bold" cls="ml-2 text-sm text-ink">
                         {[fmt(c.quantity), c.unit].filter(Boolean).join(" ")}
@@ -236,20 +261,35 @@ function ReportDetails({
             </>
           ) : null}
 
-          {/* The design's "Recommend Actions" text has no backend source; its link stays and opens the service request form for this pool */}
-          {poolId ? (
+          {recommendation ? (
+            <>
+              <SectionTitle text="Recommend Actions" />
+              <Gap h={6} />
+            </>
+          ) : null}
+          {/* The recommendation text (when there is one) sits above the link that opens the service request form for this pool */}
+          {recommendation || poolId ? (
             <View style={tw`w-full p-3 bg-white border border-line rounded-[10px]`}>
-              <Pressable
-                onPress={() => go("/(main)/service-request-form", { poolId })}
-                style={tw`flex-row items-center self-start`}
-              >
-                <AppText weight="bold" cls="text-sm text-primary">
-                  Request this service
+              {recommendation ? (
+                <AppText weight="semibold" cls="text-sm text-body leading-[19.6px]">
+                  {recommendation}
                 </AppText>
-                <FlutterIcon name="arrow-forward" size={18} color="#1668D6" style={tw`ml-2`} />
-              </Pressable>
+              ) : null}
+              {poolId ? (
+                <Pressable
+                  onPress={() => go("/(main)/service-request-form", { poolId })}
+                  style={tw`flex-row items-center self-start ${recommendation ? "mt-3" : ""}`}
+                >
+                  <AppText weight="bold" cls="text-sm text-primary">
+                    Request this service
+                  </AppText>
+                  <FlutterIcon name="arrow-forward" size={18} color="#1668D6" style={tw`ml-2`} />
+                </Pressable>
+              ) : null}
             </View>
           ) : null}
+
+          <PdfDownloadButton kind="report" id={report.id} name={`visit-report-${date || report.id}`} label="Download report" />
         </View>
       </ScrollView>
     </View>

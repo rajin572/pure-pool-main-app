@@ -9,6 +9,7 @@ import type { Quote, QuoteDeclineReason } from "@/api/quoteTypes";
 import { AppText, fontFamily } from "@/components/ui/AppText";
 import FlutterIcon from "@/components/ui/FlutterIcon";
 import GradientButton from "@/components/ui/GradientButton";
+import PdfDownloadButton from "@/components/ui/PdfDownloadButton";
 import QueryState from "@/components/ui/QueryState";
 import ScreenHeader from "@/components/ui/ScreenHeader";
 import { AuthCheckbox } from "@/features/auth/components";
@@ -137,6 +138,8 @@ export default function QuoteDetailsScreen() {
                   </View>
                 </>
               ) : null}
+
+              <PdfDownloadButton kind="quote" id={quote._id} name={quote.number} />
             </ScrollView>
 
             {showActions ? (

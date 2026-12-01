@@ -8,6 +8,7 @@ import { AppText } from "@/components/ui/AppText";
 import FlutterIcon from "@/components/ui/FlutterIcon";
 import GradientButton from "@/components/ui/GradientButton";
 import LabeledField from "@/components/ui/LabeledField";
+import PdfDownloadButton from "@/components/ui/PdfDownloadButton";
 import QueryState from "@/components/ui/QueryState";
 import ScreenHeader from "@/components/ui/ScreenHeader";
 import { AuthCheckbox } from "@/features/auth/components";
@@ -42,6 +43,7 @@ export default function ContractDetailsScreen() {
               <Inclusions contract={contract} />
               {contract.signedAt ? <SignedInfo contract={contract} /> : null}
               {canSign ? <SignForm contract={contract} /> : null}
+              <PdfDownloadButton kind="contract" id={contract._id} name={contract.number} />
             </ScrollView>
           ) : null}
         </QueryState>

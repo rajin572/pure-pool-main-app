@@ -83,6 +83,8 @@ export interface PoolRegistrationState {
   postalCode: string;
   accessInstructions: string;
   selectedCity: string;
+  /** set only by picking a Google suggestion; typing the address again clears it */
+  coords: { lat: number; lng: number } | null;
   addressError: string;
   cityError: string;
   postalCodeError: string;
@@ -118,6 +120,7 @@ const initialState: PoolRegistrationState = {
   postalCode: "",
   accessInstructions: "",
   selectedCity: "",
+  coords: null,
   addressError: "",
   cityError: "",
   postalCodeError: "",
@@ -171,7 +174,7 @@ export function resetPoolRegistration() {
 interface SavedPool {
   _id: string;
   status?: string;
-  propertyId?: { address?: string; city?: string; postalCode?: string } | string | null;
+  propertyId?: { address?: string; city?: string; postalCode?: string; location?: { lat?: number; lng?: number } } | string | null;
   accessInstructions?: string;
   poolType?: string;
   volumeM3?: number;
@@ -205,6 +208,10 @@ export function resumeRegistration(status: OnboardingStatus): string {
     address: property.address ?? "",
     selectedCity: property.city ?? "",
     postalCode: property.postalCode ?? "",
+    coords:
+      typeof property.location?.lat === "number" && typeof property.location?.lng === "number"
+        ? { lat: property.location.lat, lng: property.location.lng }
+        : null,
     accessInstructions: pool.accessInstructions ?? "",
     // the backend stores cubic metres, the app asks for litres
     volume: pool.volumeM3 === undefined || pool.volumeM3 === null ? "" : String(Math.round(pool.volumeM3 * 1000)),
@@ -258,6 +265,7 @@ function buildBody(submit: boolean): PoolOnboardingBody {
       ...(s.selectedCity ? { city: s.selectedCity } : null),
       ...(s.postalCode.trim() ? { postalCode: s.postalCode.trim() } : null),
       ...(s.accessInstructions.trim() ? { accessInstructions: s.accessInstructions.trim() } : null),
+      ...(s.coords ? { location: s.coords } : null),
     },
     specifications,
     ...(s.selectedPoolShape ? { shape: SHAPE[s.selectedPoolShape] } : null),
@@ -292,7 +300,22 @@ async function saveAndGo(step: number, route: string, before?: () => Promise<voi
 
 // ─── Step 1 ───────────────────────────────────────────────────────
 export function setAddress(value: string) {
-  setState({ address: value, ...(state.addressError ? { addressError: "" } : null) });
+  // the coordinates belong to the picked suggestion: editing the text invalidates them
+  setState({ address: value, coords: null, ...(state.addressError ? { addressError: "" } : null) });
+}
+/** A Google suggestion was picked: fill the address fields and keep its coordinates. The city is only set when it is one of the app's cities. */
+export function applyPickedPlace(p: { street: string; formattedAddress: string; postalCode: string; city: string; lat: number; lng: number }) {
+  const norm = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+  const city = cityOptions.find((c) => norm(c) === norm(p.city));
+  setState({
+    address: p.street || p.formattedAddress,
+    ...(p.postalCode ? { postalCode: p.postalCode } : null),
+    ...(city ? { selectedCity: city } : null),
+    coords: { lat: p.lat, lng: p.lng },
+    addressError: "",
+    ...(p.postalCode ? { postalCodeError: "" } : null),
+    ...(city ? { cityError: "" } : null),
+  });
 }
 export function setPostalCode(value: string) {
   setState({ postalCode: value, ...(state.postalCodeError ? { postalCodeError: "" } : null) });

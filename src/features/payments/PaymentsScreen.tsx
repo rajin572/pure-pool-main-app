@@ -5,10 +5,12 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useGetInvoicesQuery } from "@/api/invoiceApi";
 import type { Invoice, InvoiceTab } from "@/api/invoiceTypes";
 import { AppText } from "@/components/ui/AppText";
+import GradientButton from "@/components/ui/GradientButton";
 import QueryState from "@/components/ui/QueryState";
 import { formatDayMonthYear } from "@/lib/format";
 import tw, { colors } from "@/lib/tailwind";
 import { InvoiceStatusBadge, invoiceSubtitle, money, useOutstanding } from "./invoiceView";
+import { CARD_PAYMENTS_ENABLED } from "./usePayInvoice";
 
 const TABS: { label: string; tab?: InvoiceTab; empty: string }[] = [
   { label: "Outstanding", tab: "outstanding", empty: "You have no outstanding invoices" },
@@ -20,7 +22,7 @@ const PAGE = 20;
 /** the backend caps `limit` at 100 */
 const MAX_LIMIT = 100;
 
-/** Port of feature/payments/payments_screen.dart (GET /invoices?tab=outstanding|paid, no tab = all). Paying is not available in the app yet, so the Pay button is hidden. */
+/** Port of feature/payments/payments_screen.dart (GET /invoices?tab=outstanding|paid, no tab = all). The backend takes one payment per invoice, so Pay opens the invoice that is due first. */
 export default function PaymentsScreen() {
   const insets = useSafeAreaInsets();
   const [selectedTab, setSelectedTab] = useState(0);
@@ -87,6 +89,14 @@ export default function PaymentsScreen() {
                 ? `Next payment due ${formatDayMonthYear(outstanding.nextDue)}`
                 : "No payments due"}
             </AppText>
+            {CARD_PAYMENTS_ENABLED && outstanding.next ? (
+              <View style={tw`mt-3`}>
+                <GradientButton
+                  text={`Pay ${money(outstanding.next.total, outstanding.next.currency)}`}
+                  onPress={() => onInvoiceTap(outstanding.next)}
+                />
+              </View>
+            ) : null}
           </>
         )}
       </View>

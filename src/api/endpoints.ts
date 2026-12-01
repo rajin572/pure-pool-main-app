@@ -30,6 +30,7 @@ export const ENDPOINTS = {
   contracts: "contracts",
   contract: (id: string) => `contracts/${id}`,
   contractSign: (id: string) => `contracts/${id}/sign`,
+  contractPdf: (id: string) => `contracts/${id}/pdf`,
 
   // pools
   pools: "pools",
@@ -53,15 +54,18 @@ export const ENDPOINTS = {
   quoteRespond: (id: string) => `quotes/${id}/respond`,
   quoteRepairSign: (id: string) => `quotes/${id}/repair-sign`,
   quoteReopen: (id: string) => `quotes/${id}/reopen`,
+  quotePdf: (id: string) => `quotes/${id}/pdf`,
 
   // billing
   invoices: "invoices",
   invoice: (id: string) => `invoices/${id}`,
   invoicePdf: (id: string) => `invoices/${id}/pdf`,
+  invoicePaymentIntent: (id: string) => `invoices/${id}/payment-intent`,
 
   // visit reports (history)
   visitReports: "visit-reports",
   visitReport: (id: string) => `visit-reports/${id}`,
+  visitReportPdf: (id: string) => `visit-reports/${id}/pdf`,
 
   // service requests
   serviceRequests: "service-requests",

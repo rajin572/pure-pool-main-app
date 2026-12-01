@@ -26,6 +26,14 @@ export function dateParts(value?: string) {
   };
 }
 
+/** "10:05" in the phone's time zone; "" when the value is missing or invalid */
+export function timeText(value?: string) {
+  if (!value) return "";
+  const d = new Date(value);
+  if (isNaN(d.getTime())) return "";
+  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+}
+
 /** backend services/shared/water.js `readingKey` */
 export function readingKey(name?: string): string {
   const n = String(name ?? "")

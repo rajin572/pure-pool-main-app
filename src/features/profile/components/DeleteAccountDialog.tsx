@@ -43,7 +43,7 @@ export default function DeleteAccountDialog({ visible, text, onChangeText, isDel
             Delete Account?
           </AppText>
           <AppText weight="medium" cls="text-sm text-muted text-center mt-2">
-            Our team will review your request and confirm by email.
+            Our team will review your request and contact you.
           </AppText>
         </View>
 

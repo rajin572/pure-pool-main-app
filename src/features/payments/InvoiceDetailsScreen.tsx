@@ -5,18 +5,23 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useGetInvoiceQuery } from "@/api/invoiceApi";
 import type { Invoice } from "@/api/invoiceTypes";
 import { AppText } from "@/components/ui/AppText";
+import GradientButton from "@/components/ui/GradientButton";
+import PdfDownloadButton from "@/components/ui/PdfDownloadButton";
 import QueryState from "@/components/ui/QueryState";
 import ScreenHeader from "@/components/ui/ScreenHeader";
 import { formatDayMonthYear } from "@/lib/format";
 import tw, { colors } from "@/lib/tailwind";
 import { InvoiceStatusBadge, money, poolNameOf, TOTAL_CARD } from "./invoiceView";
+import { CARD_PAYMENTS_ENABLED, usePayInvoice } from "./usePayInvoice";
 
-/** Port of feature/payments/invoice_details_screen.dart (GET /invoices/:id). Pay and PDF download are hidden until the backend/app can support them. */
+/** Port of feature/payments/invoice_details_screen.dart (GET /invoices/:id, card payment of an ISSUED invoice). The PDF is downloaded and shared (GET /invoices/:id/pdf). */
 export default function InvoiceDetailsScreen() {
   const params = useLocalSearchParams<{ id?: string }>();
   const invoiceId = typeof params.id === "string" ? params.id : "";
   const { data, isLoading, isFetching, error, refetch } = useGetInvoiceQuery(invoiceId, { skip: !invoiceId });
   const invoice = data?.data;
+  const { pay, paying, submittedId } = usePayInvoice();
+  const payable = CARD_PAYMENTS_ENABLED && invoice?.status === "ISSUED";
 
   return (
     <SafeAreaView style={tw`flex-1 bg-screen`}>
@@ -33,9 +38,26 @@ export default function InvoiceDetailsScreen() {
             refreshControl={<RefreshControl refreshing={isFetching && !isLoading} onRefresh={refetch} tintColor={colors.primary} />}
           >
             <InvoiceBody invoice={invoice} />
+            <PdfDownloadButton kind="invoice" id={invoice._id} name={invoice.number} />
           </ScrollView>
         ) : null}
       </QueryState>
+
+      {invoice && payable ? (
+        <View style={tw`px-4 pt-2 pb-4`}>
+          {submittedId === invoice._id ? (
+            <AppText weight="medium" cls="text-[13px] text-muted text-center">
+              Payment sent. Waiting for confirmation, pull down to refresh.
+            </AppText>
+          ) : (
+            <GradientButton
+              height={48}
+              text={paying ? "Please wait..." : `Pay ${money(invoice.total, invoice.currency)}`}
+              onPress={() => pay(invoice._id, refetch)}
+            />
+          )}
+        </View>
+      ) : null}
     </SafeAreaView>
   );
 }

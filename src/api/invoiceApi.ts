@@ -3,7 +3,7 @@ import { ENDPOINTS } from "@/api/endpoints";
 import type { Invoice, InvoiceListQuery } from "@/api/invoiceTypes";
 import type { ApiResponse } from "@/api/types";
 
-/** Invoices of the signed-in customer (read only; paying is not available in the app yet). Tag `Invoice`. */
+/** Invoices of the signed-in customer and their card payment. Tag `Invoice`. */
 export const invoiceApi = baseApi.injectEndpoints({
   endpoints: (b) => ({
     /** `GET /invoices?tab=&page=&limit=` → data[] + meta { page, limit, total, counts: { all, paid, waiting, overdue, outstanding } } */
@@ -15,7 +15,11 @@ export const invoiceApi = baseApi.injectEndpoints({
       query: (id) => ENDPOINTS.invoice(id),
       providesTags: ["Invoice"],
     }),
+    /** `POST /invoices/:id/payment-intent` (ISSUED only). The invoice itself changes later, on the Stripe webhook. */
+    createPaymentIntent: b.mutation<ApiResponse<{ clientSecret: string; paymentIntentId: string }>, string>({
+      query: (id) => ({ url: ENDPOINTS.invoicePaymentIntent(id), method: "POST" }),
+    }),
   }),
 });
 
-export const { useGetInvoicesQuery, useGetInvoiceQuery } = invoiceApi;
+export const { useGetInvoicesQuery, useGetInvoiceQuery, useCreatePaymentIntentMutation } = invoiceApi;

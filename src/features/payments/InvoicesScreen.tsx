@@ -16,7 +16,7 @@ const PAGE = 20;
 /** the backend caps `limit` at 100 */
 const MAX_LIMIT = 100;
 
-/** Profile > Invoices: the paid invoices (GET /invoices?tab=paid), in the file-list row style. A row opens Invoice details; the PDF download is hidden for now. */
+/** Profile > Invoices: the paid invoices (GET /invoices?tab=paid), in the file-list row style. A row opens Invoice details; the PDF download is on Invoice details. */
 export default function InvoicesScreen() {
   const [limit, setLimit] = useState(PAGE);
   const { data, isLoading, isFetching, error, refetch } = useGetInvoicesQuery({ tab: "paid", limit });

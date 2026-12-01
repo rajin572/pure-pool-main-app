@@ -45,6 +45,12 @@
           "cameraPermission": false,
           "microphonePermission": false
         }
+      ],
+      [
+        "@stripe/stripe-react-native",
+        {
+          "enableGooglePay": false
+        }
       ]
     ],
     "experiments": {

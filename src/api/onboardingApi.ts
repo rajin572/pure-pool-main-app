@@ -6,7 +6,14 @@ import type { ApiResponse, OnboardingStatus } from "@/api/types";
 export interface PoolOnboardingBody {
   /** returned by the first save; without it every call creates another pool */
   poolId?: string;
-  location: { address: string; city?: string; postalCode?: string; accessInstructions?: string };
+  location: {
+    address: string;
+    city?: string;
+    postalCode?: string;
+    accessInstructions?: string;
+    /** coordinates of a picked Google suggestion; omitted when the address was typed by hand */
+    location?: { lat: number; lng: number };
+  };
   specifications?: {
     poolType?: "RESIDENTIAL" | "COMMERCIAL" | "UNKNOWN";
     volumeLitres?: number;

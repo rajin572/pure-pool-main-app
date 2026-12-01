@@ -1,7 +1,7 @@
 import { baseApi } from "@/api/baseApi";
 import { ENDPOINTS } from "@/api/endpoints";
 import type { ApiResponse } from "@/api/types";
-import type { VisitReport, VisitReportListQuery, VisitReportRow } from "@/api/visitReportTypes";
+import type { VisitReport,VisitReportListQuery, VisitReportRow } from "@/api/visitReportTypes";
 
 /** Approved visit reports of the signed-in customer's pools (task 09: History, Home recent activity). */
 export const visitReportApi = baseApi.injectEndpoints({

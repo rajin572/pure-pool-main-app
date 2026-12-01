@@ -11,8 +11,8 @@ import { activeConversationId } from "./activeConversation";
 /**
  * Mounted once in the signed-in layout (`(tabs)/_layout.tsx`, which stays mounted under every pushed screen).
  * Owns the shared socket's lifetime and the app-wide events:
- *  - `notification:new` -> refresh the bell / list (Notification tag) + a short toast with the title
- *  - `connect` after a drop -> refresh Conversation (messages that arrived while offline)
+ *  - `notification:new` -> refresh the bell / list (Notification tag; Invoice too for invoice events) + a short toast with the title
+ *  - `connect` after a drop -> refresh Conversation and Invoice (what changed while offline)
  *  - AppState "active" -> reconnect when the connection died in the background
  * The session end (baseApi.endSession) closes the socket.
  */
@@ -35,6 +35,8 @@ export default function RealtimeBridge() {
 
     const onNotification = (n: Partial<NotificationItem> | undefined) => {
       dispatch(baseApi.util.invalidateTags(["Notification"]));
+      // payment confirmed / failed: the invoice changed on the server
+      if (n?.resourceType === "Invoice") dispatch(baseApi.util.invalidateTags(["Invoice"]));
       // the open chat shows its own new messages: no toast for them
       const inThisChat = n?.resourceType === "Conversation" && n.resourceId === activeConversationId();
       if (n?.title && !inThisChat) successMsg(n.title);
@@ -45,7 +47,7 @@ export default function RealtimeBridge() {
     const onConnect = () => {
       if (!dropped) return;
       dropped = false;
-      dispatch(baseApi.util.invalidateTags(["Notification", "Conversation"]));
+      dispatch(baseApi.util.invalidateTags(["Notification", "Conversation", "Invoice"]));
     };
 
     socket.on("notification:new", onNotification);
