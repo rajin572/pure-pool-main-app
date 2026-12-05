@@ -91,7 +91,9 @@ export default function QuoteDetailsScreen() {
               <TotalCard quote={quote} />
               <StatusNote quote={quote} />
 
-              {quote.status === "ACCEPTED" && quote.contractId ? <ContractLink contractId={quote.contractId} /> : null}
+              {quote.status === "ACCEPTED" && quote.contractId ? (
+                <ContractLink contractId={quote.contractId} hasInvoice={!!quote.invoiceId} />
+              ) : null}
               {needsRepairSignature(quote) ? <RepairSignForm quote={quote} /> : null}
 
               <SectionTitle>Quote breakdown</SectionTitle>
@@ -226,6 +228,16 @@ function TotalCard({ quote }: { quote: Quote }) {
   );
 }
 
+/** Repairs are paid in two parts: a deposit when the quote is accepted, the rest once the repair is done. */
+const repairBillingNote = (status?: string) =>
+  status === "DEPOSIT_INVOICED"
+    ? "You pay a deposit now (see Invoices). The rest of the total is invoiced after the repair is completed."
+    : status === "COMPLETE"
+      ? "The repair is completed. The deposit and the balance invoice are in Invoices."
+      : status === "PENDING_CLIENT_POLICY"
+        ? "We are preparing your invoice."
+        : "An invoice has been issued for this work.";
+
 /** Banner text of the website's status banner (accepted / declined / expired). */
 function StatusNote({ quote }: { quote: Quote }) {
   let text = "";
@@ -233,10 +245,12 @@ function StatusNote({ quote }: { quote: Quote }) {
     const on = quote.acceptedAt ? ` on ${formatDayMonthYear(quote.acceptedAt)}` : "";
     text =
       quote.kind === "INSTALLATION"
-        ? `Quote accepted${on}. Next, sign the contract to confirm your maintenance plan.`
+        ? quote.invoiceId
+          ? `Quote accepted${on}. Your contract is signed. Pay your invoice to confirm the plan and book the installation.`
+          : `Quote accepted${on}. Next, sign your contract to confirm your maintenance plan. After you sign, you pay the invoice and we book the installation.`
         : needsRepairSignature(quote)
           ? `Quote accepted${on}. Sign below to confirm the work and get your invoice.`
-          : `Quote accepted${on}. An invoice has been issued for this work.`;
+          : `Quote accepted${on}. ${repairBillingNote(quote.repairBillingStatus)}`;
   } else if (quote.status === "DECLINED") {
     const on = quote.declinedAt ? ` on ${formatDayMonthYear(quote.declinedAt)}` : "";
     const why = quote.declineReason ? ` Reason: ${declineReasonLabel(quote.declineReason)}.` : "";
@@ -248,7 +262,7 @@ function StatusNote({ quote }: { quote: Quote }) {
   } else if (quote.status === "EXPIRED") {
     text = "This quote has expired.";
   } else if (quote.status === "CANCELLED") {
-    text = "This quote was cancelled.";
+    text = "This quote was withdrawn by Pure Pool. Nothing is due and no payment is needed. If it is replaced, we will send you a new quote.";
   } else if (quote.daysLeft !== null && quote.daysLeft < 0) {
     text = "This quote has expired and can no longer be accepted.";
   }
@@ -262,15 +276,22 @@ function StatusNote({ quote }: { quote: Quote }) {
   );
 }
 
-/** After an installation quote is accepted the backend creates the contract that has to be signed. */
-function ContractLink({ contractId }: { contractId: string }) {
+/**
+ * After an installation quote is accepted the backend creates the contract that has to be signed;
+ * once it is signed the invoice exists and has to be paid.
+ */
+function ContractLink({ contractId, hasInvoice }: { contractId: string; hasInvoice: boolean }) {
   return (
     <View style={tw`mt-3`}>
       <GradientButton
-        text="View contract"
+        text={hasInvoice ? "View and pay invoice" : "Sign your contract"}
         height={48}
         icon="description_outlined"
-        onPress={() => router.push({ pathname: "/(main)/contract-details", params: { contractId } } as unknown as Href)}
+        onPress={() =>
+          hasInvoice
+            ? router.push("/(main)/invoices" as Href)
+            : router.push({ pathname: "/(main)/contract-details", params: { contractId } } as unknown as Href)
+        }
       />
     </View>
   );

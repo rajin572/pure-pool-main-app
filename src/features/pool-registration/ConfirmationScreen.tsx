@@ -1,13 +1,17 @@
 import { Image } from "expo-image";
 import { Fragment, ReactNode } from "react";
-import { Pressable, useWindowDimensions, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { AppText } from "@/components/ui/AppText";
-import { useGetMeQuery } from "@/api/authApi";
-import QueryState from "@/components/ui/QueryState";
+import FlutterIcon from "@/components/ui/FlutterIcon";
 import { assetUrl } from "@/lib/asset";
-import tw from "@/lib/tailwind";
+import tw, { colors } from "@/lib/tailwind";
 import { PageShell, PrimaryButton } from "./components";
-import { editSection, submitForReview, usePoolRegistration } from "./store";
+import { EQUIPMENT_CHECKLIST, NOT_SURE, editSection, poolShapeOptions, submitForReview, usePoolRegistration } from "./store";
+
+const NOT_PROVIDED = "Not provided";
+
+/** "I don't know" reads "Not sure" here, like the website's review step. */
+const pretty = (value: string) => (!value ? NOT_PROVIDED : value === NOT_SURE ? "Not sure" : value);
 
 /** Section heading (title + Edit) - outside any card. */
 function SectionTitle({ title, onEdit }: { title: string; onEdit: () => void }) {
@@ -39,84 +43,46 @@ function FieldsCard({ rows }: { rows: ReactNode[] }) {
   );
 }
 
-function InfoRow({ label, value, isMultiline = false }: { label: string; value: string; isMultiline?: boolean }) {
+function InfoRow({ label, value }: { label: string; value: string }) {
   return (
-    <View style={tw`px-[14px] py-3`}>
-      {isMultiline ? (
-        <View>
-          <AppText weight="medium" cls="text-sm text-body">
-            {label}
-          </AppText>
-          <View style={tw`h-1`} />
-          <AppText weight="bold" cls="text-sm text-body leading-[19.6px]">
-            {value}
-          </AppText>
-        </View>
-      ) : (
-        <View style={tw`flex-row items-start justify-between`}>
-          <AppText weight="medium" cls="text-sm text-body">
-            {label}
-          </AppText>
-          <View style={tw`w-3`} />
-          <View style={tw`flex-1`}>
-            <AppText weight="bold" cls="text-sm text-body text-right">
-              {value}
-            </AppText>
-          </View>
-        </View>
-      )}
+    <View style={tw`px-[14px] py-3 flex-row items-start justify-between`}>
+      <AppText weight="medium" cls="text-sm text-body">
+        {label}
+      </AppText>
+      <View style={tw`w-3`} />
+      <View style={tw`flex-1`}>
+        <AppText weight="bold" cls="text-sm text-body text-right">
+          {value}
+        </AppText>
+      </View>
     </View>
   );
 }
 
+/** Same four cards as the website's "Does this look right?" step. */
 export default function ConfirmationScreen() {
   const s = usePoolRegistration();
-  // name / email / phone come from the signed-in account
-  const { data: meRes, isLoading: meLoading, error: meError, refetch } = useGetMeQuery();
-  const me = meRes?.data;
-  const { width } = useWindowDimensions();
-  // GridView: 2 columns, 10 spacing, childAspectRatio 1.5
-  const cellW = (width - 32 - 10) / 2;
-  const cellH = cellW / 1.5;
 
-  const volume = s.volume;
-  const l = s.length;
-  const w = s.width;
-  const d = s.depth;
-  const size = [
-    ...(volume.length > 0 ? [`${volume} L`] : []),
-    ...(l.length > 0 || w.length > 0 || d.length > 0
-      ? [`${l.length === 0 ? "-" : l}m × ${w.length === 0 ? "-" : w}m × ${d.length === 0 ? "-" : d}m`]
-      : []),
-  ].join(" • ");
+  const litres = Number(s.volume.replace(/[^\d]/g, ""));
+  const hasDimensions = [s.length, s.width, s.depth].some((v) => v.trim().length > 0);
+  const shape = poolShapeOptions.find((o) => o.id === s.selectedPoolShape)?.label ?? NOT_PROVIDED;
+  const equipment = EQUIPMENT_CHECKLIST.filter((c) => s[c.key]).map((c) => c.label);
 
   return (
-    <PageShell title="Does this look right?" subtitle="Please review your details before submitting.">
+    <PageShell title="Does this look right?" subtitle="Please review your details before submitting. You can edit any section.">
       <View style={tw`h-[14px]`} />
-
-      <SectionTitle title="Your Details" onEdit={() => editSection("/(main)/edit-profile")} />
-      <View style={tw`h-2`} />
-      <QueryState isLoading={meLoading} error={meError} onRetry={refetch} cls="flex-none">
-        <FieldsCard
-          rows={[
-            <InfoRow key="n" label="Name" value={me?.name ?? ""} />,
-            <InfoRow key="e" label="Email" value={me?.email ?? ""} />,
-            <InfoRow key="p" label="Phone" value={me?.phone ?? ""} />,
-          ]}
-        />
-      </QueryState>
-
-      <View style={tw`h-5`} />
 
       <SectionTitle title="Pool Location" onEdit={() => editSection("/(auth)/pool-location")} />
       <View style={tw`h-2`} />
       <FieldsCard
         rows={[
-          <InfoRow key="a" label="Address" value={`${s.address}, ${s.selectedCity}`} />,
-          <InfoRow key="c" label="City / Province" value={`${s.selectedCity} (${s.postalCode})`} />,
-          ...(s.accessInstructions.length > 0
-            ? [<InfoRow key="i" label="Access Instructions" value={s.accessInstructions} isMultiline />]
-            : []),
+          <InfoRow key="a" label="Address" value={s.address.trim() || NOT_PROVIDED} />,
+          <InfoRow
+            key="c"
+            label="Postal & City"
+            value={[s.postalCode.trim(), s.city.trim()].filter(Boolean).join(" ") || NOT_PROVIDED}
+          />,
+          <InfoRow key="g" label="Gate Code" value={s.gateCode.trim() || NOT_PROVIDED} />,
         ]}
       />
 
@@ -126,49 +92,86 @@ export default function ConfirmationScreen() {
       <View style={tw`h-2`} />
       <FieldsCard
         rows={[
-          <InfoRow key="t" label="Type" value={s.selectedPoolType} />,
-          <InfoRow key="v" label="Volume / Size" value={size.length === 0 ? "-" : size} />,
-          <InfoRow key="w" label="Water Treatment" value={s.selectedWaterTreatment} />,
-          <InfoRow key="s" label="Surface Finish" value={s.selectedSurfaceFinish} />,
+          <InfoRow key="t" label="Type" value={pretty(s.selectedPoolType)} />,
+          <InfoRow key="v" label="Approx. Volume" value={litres > 0 ? `${litres.toLocaleString("en-GB")} L` : NOT_PROVIDED} />,
+          <InfoRow
+            key="d"
+            label="Dimensions (LxWxD)"
+            value={
+              hasDimensions
+                ? `${s.length.trim() || "?"} × ${s.width.trim() || "?"} × ${s.depth.trim() || "?"} m`
+                : NOT_PROVIDED
+            }
+          />,
+          <InfoRow key="w" label="Water Treatment" value={pretty(s.selectedWaterTreatment)} />,
         ]}
       />
 
       <View style={tw`h-5`} />
 
-      <SectionTitle title="Photos & Equipment" onEdit={() => editSection("/(auth)/pool-photos")} />
-      <View style={tw`h-[10px]`} />
+      <SectionTitle title="Shape & Outline" onEdit={() => editSection("/(auth)/pool-shape")} />
+      <View style={tw`h-2`} />
+      <FieldsCard
+        rows={[
+          <InfoRow key="o" label="Selected Outline" value={shape} />,
+          <InfoRow key="f" label="Finish Material" value={pretty(s.selectedSurfaceFinish)} />,
+        ]}
+      />
 
-      {/* Photos grid - not inside a bordered card */}
-      {s.poolPhotos.length > 0 ? (
-        <View style={tw`flex-row flex-wrap justify-between`}>
+      <View style={tw`h-5`} />
+
+      <SectionTitle title="Equipment & Photos" onEdit={() => editSection("/(auth)/pool-photos")} />
+      <View style={tw`h-2`} />
+      <View style={tw`w-full p-[14px] bg-white rounded-xl border border-nav-line`}>
+        <View style={tw`flex-row items-center flex-wrap`}>
           {s.poolPhotos.map((uri, index) => (
             <Image
               key={`${uri}-${index}`}
               source={{ uri: assetUrl(uri) }}
               contentFit="cover"
-              style={[tw`rounded-xl`, { width: cellW, height: cellH, marginBottom: index < s.poolPhotos.length - 2 ? 10 : 0 }]}
+              style={tw`w-14 h-14 rounded-xl mr-2 mb-1`}
             />
           ))}
+          <AppText weight="medium" cls="flex-1 text-xs text-muted">
+            {s.poolPhotos.length
+              ? `${s.poolPhotos.length} site photo${s.poolPhotos.length > 1 ? "s" : ""} attached for technician`
+              : "No photos added"}
+          </AppText>
         </View>
-      ) : null}
-
-      <View style={tw`h-4`} />
-
-      <AppText weight="medium" cls="text-sm text-body">
-        Equipment Summary
-      </AppText>
-      <View style={tw`h-[6px]`} />
-
-      {/* Equipment notes - its own small bordered box */}
-      <View style={tw`w-full p-[14px] bg-white rounded-xl border border-line`}>
+        <View style={tw`h-2`} />
         <AppText cls="text-[13px] text-ink-dark leading-[18.2px]">
-          {s.equipmentNotes.length === 0 ? "No equipment notes added" : s.equipmentNotes}
+          <AppText weight="bold" cls="text-[13px] text-ink-dark">
+            Installed equipment:
+          </AppText>{" "}
+          {equipment.length ? `${equipment.join(", ")}.` : NOT_PROVIDED}
+        </AppText>
+        {s.equipmentNotes.trim() ? (
+          <>
+            <View style={tw`h-1`} />
+            <AppText cls="text-[13px] text-ink-dark leading-[18.2px]">
+              <AppText weight="bold" cls="text-[13px] text-ink-dark">
+                Notes:
+              </AppText>{" "}
+              {s.equipmentNotes.trim()}
+            </AppText>
+          </>
+        ) : null}
+      </View>
+
+      <View style={tw`h-5`} />
+
+      {/* Website's "once you submit" banner */}
+      <View style={tw`flex-row items-center p-[14px] rounded-2xl bg-[#EEF5FF] border border-[#D5E5FB]`}>
+        <FlutterIcon name="check_circle" size={22} color={colors.primary} />
+        <View style={tw`w-3`} />
+        <AppText weight="medium" cls="flex-1 text-[13px] text-ink-dark">
+          Once you submit, our team reviews your details and emails you as soon as your account is active.
         </AppText>
       </View>
 
       <View style={tw`h-7`} />
 
-      <PrimaryButton text="Submit For Review" onPress={submitForReview} loading={s.isLoading} />
+      <PrimaryButton text="Submit for review" onPress={submitForReview} loading={s.isLoading} />
 
       <View style={tw`h-8`} />
     </PageShell>

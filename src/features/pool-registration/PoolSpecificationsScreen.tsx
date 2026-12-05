@@ -2,7 +2,7 @@ import { Pressable, View } from "react-native";
 import { AppText } from "@/components/ui/AppText";
 import { GradientView } from "@/components/ui/Gradient";
 import tw from "@/lib/tailwind";
-import { ErrorText, FieldLabel, InputField, PageShell, PrimaryButton } from "./components";
+import { FieldLabel, InputField, PageShell, PrimaryButton } from "./components";
 import {
   continueFromPoolSpecifications,
   poolTypeOptions,
@@ -48,35 +48,34 @@ export default function PoolSpecificationsScreen() {
   const s = usePoolRegistration();
 
   return (
-    <PageShell step={2} title="Pool specifications">
+    <PageShell step={2} title="Pool specifications" subtitle="Tell us about the pool itself — skip anything you're unsure of.">
       <View style={tw`h-5`} />
 
       <FieldLabel text="Pool Type" />
       <View style={tw`h-[6px]`} />
       <ChipWrap options={poolTypeOptions} selected={s.selectedPoolType} onSelect={selectPoolType} />
-      <ErrorText text={s.poolTypeError} />
 
       <View style={tw`h-[18px]`} />
 
-      <FieldLabel text="Approximate Volume" />
+      <FieldLabel text="Approximate Volume (litres)" />
       <View style={tw`h-[6px]`} />
-      <InputField value={s.volume} onChangeText={setVolume} hint="Volume in litres" keyboardType="number-pad" />
+      <InputField value={s.volume} onChangeText={setVolume} hint="e.g. 55000" keyboardType="number-pad" error={s.specErrors.volume} />
 
       <View style={tw`h-[18px]`} />
 
       <FieldLabel text="Dimensions (metres)" />
       <View style={tw`h-[6px]`} />
-      <View style={tw`flex-row`}>
+      <View style={tw`flex-row items-start`}>
         <View style={tw`flex-1`}>
-          <InputField value={s.length} onChangeText={setLength} hint="L (m)" keyboardType="decimal-pad" />
+          <InputField value={s.length} onChangeText={setLength} hint="L (m)" keyboardType="decimal-pad" error={s.specErrors.length} />
         </View>
         <View style={tw`w-[10px]`} />
         <View style={tw`flex-1`}>
-          <InputField value={s.width} onChangeText={setWidth} hint="W (m)" keyboardType="decimal-pad" />
+          <InputField value={s.width} onChangeText={setWidth} hint="W (m)" keyboardType="decimal-pad" error={s.specErrors.width} />
         </View>
         <View style={tw`w-[10px]`} />
         <View style={tw`flex-1`}>
-          <InputField value={s.depth} onChangeText={setDepth} hint="D (m)" keyboardType="decimal-pad" />
+          <InputField value={s.depth} onChangeText={setDepth} hint="D (m)" keyboardType="decimal-pad" error={s.specErrors.depth} />
         </View>
       </View>
 
@@ -85,14 +84,12 @@ export default function PoolSpecificationsScreen() {
       <FieldLabel text="Water Treatment" />
       <View style={tw`h-[6px]`} />
       <ChipWrap options={waterTreatmentOptions} selected={s.selectedWaterTreatment} onSelect={selectWaterTreatment} />
-      <ErrorText text={s.waterTreatmentError} />
 
       <View style={tw`h-[18px]`} />
 
       <FieldLabel text="Surface Finish" />
       <View style={tw`h-[6px]`} />
       <ChipWrap options={surfaceFinishOptions} selected={s.selectedSurfaceFinish} onSelect={selectSurfaceFinish} />
-      <ErrorText text={s.surfaceFinishError} />
 
       <View style={tw`h-7`} />
 

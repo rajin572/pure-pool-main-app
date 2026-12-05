@@ -16,6 +16,7 @@ export default function OtpVerificationScreen() {
       canResend={s.canResendOtp}
       seconds={s.resendTimer}
       onResend={resendOtp}
+      resending={s.isResending}
       isLoading={s.isLoading}
       onVerify={verifyOtp}
     />

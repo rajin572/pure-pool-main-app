@@ -90,6 +90,30 @@ export function ErrorText({ text, top = 6 }: { text: string; top?: number }) {
   );
 }
 
+/** Website "quick checklist" row: a bordered box with a tick square and its label. */
+export function CheckRow({ text, checked, onPress }: { text: string; checked: boolean; onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked }}
+      style={tw`flex-row items-center px-[14px] py-3 rounded-xl bg-white border ${checked ? "border-primary" : "border-line"}`}
+    >
+      {checked ? (
+        <GradientView cls="w-5 h-5 rounded-[5px] items-center justify-center">
+          <FlutterIcon name="check" size={14} color="#FFFFFF" />
+        </GradientView>
+      ) : (
+        <View style={tw`w-5 h-5 rounded-[5px] border border-[#C9CDD3] bg-white`} />
+      )}
+      <View style={tw`w-3`} />
+      <AppText weight="medium" cls="flex-1 text-sm text-ink-dark">
+        {text}
+      </AppText>
+    </Pressable>
+  );
+}
+
 /** Full-width 54px gradient button (radius 14) with the 14px white spinner while loading. */
 export function PrimaryButton({ text, onPress, loading = false }: { text: string; onPress: () => void; loading?: boolean }) {
   return (

@@ -2,7 +2,7 @@ import { Pressable, useWindowDimensions, View } from "react-native";
 import { AppText } from "@/components/ui/AppText";
 import SvgIcon from "@/components/ui/SvgIcon";
 import tw from "@/lib/tailwind";
-import { ErrorText, PageShell, PrimaryButton } from "./components";
+import { PageShell, PrimaryButton } from "./components";
 import { continueFromPoolShape, poolShapeOptions, selectPoolShape, usePoolRegistration } from "./store";
 
 export default function PoolShapeScreen() {
@@ -13,7 +13,7 @@ export default function PoolShapeScreen() {
   const cellH = cellW / 1.35;
 
   return (
-    <PageShell step={3} title="Pool Shape">
+    <PageShell step={3} title="Pool shape" subtitle="Pick the outline that's closest to your pool.">
       <View style={tw`h-5`} />
 
       <View style={tw`flex-row flex-wrap justify-between`}>
@@ -39,8 +39,6 @@ export default function PoolShapeScreen() {
           );
         })}
       </View>
-
-      <ErrorText text={s.poolShapeError} top={8} />
 
       <View style={tw`h-8`} />
 

@@ -18,6 +18,7 @@ const store = createStore({
   otp: OTP_EMPTY,
   resendTimer: 45,
   canResendOtp: false,
+  isResending: false,
   /** returned by verify-reset-code, sent with the new password in step 3 */
   resetToken: "",
   // Step 3
@@ -88,9 +89,11 @@ export async function verifyResetOtp() {
 }
 
 export async function resendResetOtp() {
-  if (!store.get().canResendOtp) return;
+  // One request at a time: the mail can take a few seconds and a second tap would send a second code.
+  if (!store.get().canResendOtp || store.get().isResending) return;
 
   try {
+    set({ isResending: true });
     // "Resend" = request a new code for the same email
     await requestCode();
     successMsg("Success", "OTP resent successfully");
@@ -98,6 +101,8 @@ export async function resendResetOtp() {
     startResendTimer();
   } catch (e) {
     errorMsg("Error", getErrorMessage(e));
+  } finally {
+    set({ isResending: false });
   }
 }
 

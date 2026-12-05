@@ -1,6 +1,6 @@
 import { Image } from "expo-image";
-import { type Href, router } from "expo-router";
-import { ComponentProps, Fragment, useState } from "react";
+import { type Href, router, useFocusEffect } from "expo-router";
+import { ComponentProps, Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppText } from "@/components/ui/AppText";
@@ -10,6 +10,11 @@ import { ImagesLink } from "@/config/images";
 import tw, { colors } from "@/lib/tailwind";
 import NewServiceRequestSheet from "@/features/service-request/NewServiceRequestSheet";
 import { useGetMeQuery } from "@/api/authApi";
+import { baseApi } from "@/api/baseApi";
+import { useGetOnboardingQuery } from "@/api/onboardingApi";
+import { resumeRegistration } from "@/features/pool-registration/store";
+import { store } from "@/store/store";
+import { successMsg } from "@/lib/toast";
 import { useGetUnreadCountQuery } from "@/api/notificationApi";
 import { useGetPoolQuery, useGetPoolsQuery } from "@/api/poolApi";
 import QueryState from "@/components/ui/QueryState";
@@ -56,6 +61,7 @@ export default function HomeScreen() {
           ]}
         >
           <View style={tw`h-[18px]`} />
+          <AccountStatusBanner />
           <MyPoolCard />
           <View style={tw`h-3`} />
           <MaintenanceSection />
@@ -122,6 +128,66 @@ function Header() {
           <View style={tw`absolute top-px right-0.5 w-2 h-2 rounded-full bg-[#F44336]`} />
         ) : null}
       </View>
+    </View>
+  );
+}
+
+// ─── Account status ───────────────────────────────────────────
+/**
+ * Tells a new customer where the account stands (GET /auth/me `accountStatus`, GET /onboarding `nextStep`):
+ *   pool details not finished -> "Finish your pool setup" with a button back into the wizard;
+ *   submitted, waiting for the office -> "Account under review".
+ * Nothing is shown once the account is approved. The status is re-read every time Home gets focus, and the
+ * moment it turns APPROVED the cached screens (they hold the "being reviewed" 403) are reloaded.
+ */
+function AccountStatusBanner() {
+  const { data: me, refetch: refetchMe } = useGetMeQuery();
+  const status = me?.data.accountStatus;
+  const pending = status === "PENDING_REVIEW";
+  const onboarding = useGetOnboardingQuery(undefined, { skip: !pending, refetchOnMountOrArgChange: true });
+
+  useFocusEffect(
+    useCallback(() => {
+      refetchMe().catch(() => {});
+    }, [refetchMe]),
+  );
+
+  const previous = useRef(status);
+  useEffect(() => {
+    if (previous.current === "PENDING_REVIEW" && status === "APPROVED") {
+      successMsg("Account approved", "Your account is active now.");
+      store.dispatch(baseApi.util.resetApiState());
+    }
+    previous.current = status;
+  }, [status]);
+
+  if (!pending) return null;
+  const onboardingStatus = onboarding.data?.data;
+  const step = onboardingStatus?.nextStep;
+  const unfinished = step === "POOL_DETAILS" || step === "SUBMIT_FOR_REVIEW";
+  return (
+    <View style={tw`mb-3 rounded-[14px] border border-[#F5D9A8] bg-[#FFF8EC] p-3`}>
+      <AppText weight="bold" cls="text-sm text-ink">
+        {unfinished ? "Finish your pool setup" : "Your account is under review"}
+      </AppText>
+      <View style={tw`h-1`} />
+      <AppText weight="medium" cls="text-xs text-muted">
+        {unfinished
+          ? "Add your pool details so our team can review and approve your account."
+          : "Our team is reviewing your account. We'll email you as soon as it's active, usually within one business day."}
+      </AppText>
+      {unfinished && onboardingStatus ? (
+        <Pressable
+          onPress={() => router.push(resumeRegistration(onboardingStatus) as Href)}
+          style={tw`mt-3 self-start`}
+        >
+          <GradientView cls="h-9 px-4 rounded-[10px] items-center justify-center">
+            <AppText weight="bold" cls="text-[13px] text-white">
+              Continue setup
+            </AppText>
+          </GradientView>
+        </Pressable>
+      ) : null}
     </View>
   );
 }

@@ -15,8 +15,9 @@ import { store as reduxStore } from "@/store/store";
  * Every step saves to POST /onboarding/pool; Confirmation submits with `submit: true`.
  */
 
-export const cityOptions = ["Marbella", "Malaga", "Estepona", "Fuengirola", "Benalmadena"];
-export const poolTypeOptions = ["Residential", "Commercial", "I don't know"];
+/** "Not sure": what the website starts on, and what is sent when the customer picks nothing. */
+export const NOT_SURE = "I don't know";
+export const poolTypeOptions = ["Residential", "Commercial", NOT_SURE];
 export const waterTreatmentOptions = ["Saltwater", "Chlorine", "I don't know", "Other"];
 export const surfaceFinishOptions = ["Tile (Gresite)", "Liner / Vinyl", "Polyester / Fibreglass", "I don't know", "Other"];
 
@@ -71,6 +72,65 @@ const SHAPE: Record<string, string> = {
 /** reverse lookup: backend enum -> app label / id ("" when unknown) */
 export const keyOf = (map: Record<string, string>, value?: string) => Object.keys(map).find((k) => map[k] === value) ?? "";
 
+/**
+ * The backend has two free-text fields where the website packs more than one answer, so the app packs them the
+ * same way and a pool saved on either side opens correctly on the other:
+ *   accessInstructions = "Gate code: 4920\n<access notes>"
+ *   equipmentNotes     = "<notes>\n\nChecklist: Saltwater chlorinator, Heat pump / heater, ..."
+ */
+const GATE_PREFIX = "Gate code: ";
+const CHECKLIST_PREFIX = "Checklist: ";
+export const EQUIPMENT_CHECKLIST = [
+  { key: "hasSaltChlorinator", label: "Saltwater chlorinator", text: "Saltwater chlorinator installed" },
+  { key: "hasHeatPump", label: "Heat pump / heater", text: "Heat pump / pool heater installed" },
+  { key: "hasAutoCover", label: "Automatic safety cover", text: "Automatic safety roller cover" },
+  { key: "hasCleanerRobot", label: "Robotic vacuum", text: "Robotic pool vacuum present" },
+] as const;
+export type EquipmentFlag = (typeof EQUIPMENT_CHECKLIST)[number]["key"];
+
+const packAccess = (gateCode: string, notes: string) =>
+  [gateCode.trim() ? `${GATE_PREFIX}${gateCode.trim()}` : "", notes.trim()].filter(Boolean).join("\n");
+
+const unpackAccess = (text = "") => {
+  const [first = "", ...rest] = text.split("\n");
+  return first.startsWith(GATE_PREFIX)
+    ? { gateCode: first.slice(GATE_PREFIX.length), accessNotes: rest.join("\n") }
+    : { gateCode: "", accessNotes: text };
+};
+
+const packEquipment = (notes: string, flags: Record<EquipmentFlag, boolean>) => {
+  const picked = EQUIPMENT_CHECKLIST.filter((c) => flags[c.key]).map((c) => c.label);
+  return [notes.trim(), picked.length ? `${CHECKLIST_PREFIX}${picked.join(", ")}` : ""].filter(Boolean).join("\n\n");
+};
+
+const unpackEquipment = (text = "") => {
+  const lines = text.split("\n");
+  const last = lines[lines.length - 1] ?? "";
+  const hasList = last.startsWith(CHECKLIST_PREFIX);
+  const labels = hasList ? last.slice(CHECKLIST_PREFIX.length).split(", ") : [];
+  return {
+    equipmentNotes: (hasList ? lines.slice(0, -1) : lines).join("\n").trim(),
+    hasSaltChlorinator: labels.includes("Saltwater chlorinator"),
+    hasHeatPump: labels.includes("Heat pump / heater"),
+    hasAutoCover: labels.includes("Automatic safety cover"),
+    hasCleanerRobot: labels.includes("Robotic vacuum"),
+  };
+};
+
+/** "55000", "55,000", "55 000 litres" -> 55000; blank or not a positive number -> undefined (as on the website). */
+const parseLitres = (t: string) => {
+  const digits = t.replace(/[^\d]/g, "");
+  const n = Number(digits);
+  return digits && Number.isFinite(n) && n > 0 ? n : undefined;
+};
+/** "8", "8.5", "8,5" -> number; blank or not a positive number -> undefined. */
+type SpecField = "volume" | "length" | "width" | "depth";
+
+const parseMeasure = (t: string) => {
+  const n = Number(t.trim().replace(",", "."));
+  return Number.isFinite(n) && n > 0 ? n : undefined;
+};
+
 export interface PoolRegistrationState {
   currentStep: number;
   isLoading: boolean;
@@ -81,35 +141,40 @@ export interface PoolRegistrationState {
   // Step 1
   address: string;
   postalCode: string;
-  accessInstructions: string;
-  selectedCity: string;
+  /** free text, as on the website ("City / Province") */
+  city: string;
+  gateCode: string;
+  accessNotes: string;
   /** set only by picking a Google suggestion; typing the address again clears it */
   coords: { lat: number; lng: number } | null;
   addressError: string;
-  cityError: string;
-  postalCodeError: string;
 
   // Step 2
   volume: string;
   length: string;
   width: string;
   depth: string;
+  /** volume and the three dimensions are required (owner, 2026-12-05) */
+  specErrors: Record<SpecField, string>;
   selectedPoolType: string;
-  poolTypeError: string;
   selectedWaterTreatment: string;
-  waterTreatmentError: string;
   selectedSurfaceFinish: string;
-  surfaceFinishError: string;
 
   // Step 3
   selectedPoolShape: string;
-  poolShapeError: string;
 
   // Step 4 (local file uris until the step is saved, then server urls)
   poolPhotos: string[];
 
   // Step 5
   equipmentNotes: string;
+  hasSaltChlorinator: boolean;
+  hasHeatPump: boolean;
+  hasAutoCover: boolean;
+  hasCleanerRobot: boolean;
+
+  /** the backend's confirmation text from the submit call, shown on the last screen */
+  submitMessage: string;
 }
 
 const initialState: PoolRegistrationState = {
@@ -118,26 +183,28 @@ const initialState: PoolRegistrationState = {
   poolId: "",
   address: "",
   postalCode: "",
-  accessInstructions: "",
-  selectedCity: "",
+  city: "",
+  gateCode: "",
+  accessNotes: "",
   coords: null,
   addressError: "",
-  cityError: "",
-  postalCodeError: "",
   volume: "",
   length: "",
   width: "",
   depth: "",
-  selectedPoolType: "",
-  poolTypeError: "",
-  selectedWaterTreatment: "",
-  waterTreatmentError: "",
-  selectedSurfaceFinish: "",
-  surfaceFinishError: "",
-  selectedPoolShape: "",
-  poolShapeError: "",
+  specErrors: { volume: "", length: "", width: "", depth: "" },
+  // like the website, the chips are not required: "not sure" and a rectangle until the customer says otherwise
+  selectedPoolType: NOT_SURE,
+  selectedWaterTreatment: NOT_SURE,
+  selectedSurfaceFinish: NOT_SURE,
+  selectedPoolShape: "rectangular",
   poolPhotos: [],
   equipmentNotes: "",
+  hasSaltChlorinator: false,
+  hasHeatPump: false,
+  hasAutoCover: false,
+  hasCleanerRobot: false,
+  submitMessage: "",
 };
 
 let state: PoolRegistrationState = initialState;
@@ -191,9 +258,9 @@ interface SavedPool {
 const numText = (n?: number | null) => (n === undefined || n === null ? "" : String(n));
 
 /**
- * Resume the wizard from GET /onboarding: fills the store from the customer's unsubmitted pool and returns the
- * first screen that still needs input (everything required is filled -> the confirmation screen).
- * No pool yet -> clean store and the first step.
+ * Resume the wizard from GET /onboarding (same rule as the website): fills the store from the customer's unsubmitted
+ * pool; everything saved and only the submit left -> the review screen, otherwise the first step with the saved
+ * answers in place. No pool yet -> clean store and the first step.
  */
 export function resumeRegistration(status: OnboardingStatus): string {
   const pool = (status.pools as unknown as SavedPool[]).find((p) => p.status === "DRAFT" || p.status === "PENDING_VERIFICATION");
@@ -202,77 +269,67 @@ export function resumeRegistration(status: OnboardingStatus): string {
     return "/(auth)/pool-location";
   }
   const property = typeof pool.propertyId === "object" && pool.propertyId ? pool.propertyId : {};
+  const access = unpackAccess(pool.accessInstructions);
   setState({
     ...initialState,
     poolId: pool._id,
     address: property.address ?? "",
-    selectedCity: property.city ?? "",
+    city: property.city ?? "",
     postalCode: property.postalCode ?? "",
     coords:
       typeof property.location?.lat === "number" && typeof property.location?.lng === "number"
         ? { lat: property.location.lat, lng: property.location.lng }
         : null,
-    accessInstructions: pool.accessInstructions ?? "",
+    gateCode: access.gateCode,
+    accessNotes: access.accessNotes,
     // the backend stores cubic metres, the app asks for litres
-    volume: pool.volumeM3 === undefined || pool.volumeM3 === null ? "" : String(Math.round(pool.volumeM3 * 1000)),
+    volume: pool.volumeM3 ? String(Math.round(pool.volumeM3 * 1000)) : "",
     length: numText(pool.length),
     width: numText(pool.width),
     depth: numText(pool.depth),
-    selectedPoolType: keyOf(POOL_TYPE, pool.poolType),
-    selectedWaterTreatment: keyOf(WATER_TYPE, pool.waterType),
-    selectedSurfaceFinish: keyOf(SURFACE_TYPE, pool.surfaceType),
-    selectedPoolShape: keyOf(SHAPE, pool.shape),
+    selectedPoolType: keyOf(POOL_TYPE, pool.poolType) || NOT_SURE,
+    selectedWaterTreatment: keyOf(WATER_TYPE, pool.waterType) || NOT_SURE,
+    selectedSurfaceFinish: keyOf(SURFACE_TYPE, pool.surfaceType) || NOT_SURE,
+    selectedPoolShape: keyOf(SHAPE, pool.shape) || "rectangular",
     poolPhotos: pool.photos ?? [],
-    equipmentNotes: pool.equipmentNotes ?? "",
+    ...unpackEquipment(pool.equipmentNotes),
   });
-  if (!state.address || !state.selectedCity || !state.postalCode) return "/(auth)/pool-location";
-  if (!state.selectedPoolType || !state.selectedWaterTreatment || !state.selectedSurfaceFinish) {
-    return "/(auth)/pool-specifications";
-  }
-  if (!state.selectedPoolShape) return "/(auth)/pool-shape";
-  return "/(auth)/confirmation";
-}
-
-/** "" -> undefined, "12,5" -> 12.5, anything that is not a non-negative number -> NaN */
-function parseNumber(value: string): number | undefined {
-  const t = value.trim().replace(",", ".");
-  if (!t) return undefined;
-  const n = Number(t);
-  return Number.isFinite(n) && n >= 0 ? n : NaN;
+  return status.nextStep === "SUBMIT_FOR_REVIEW" && state.address ? "/(auth)/confirmation" : "/(auth)/pool-location";
 }
 
 const isUploaded = (u: string) => /^(https?:\/\/|\/uploads\/)/.test(u);
 
-/** Strict body of POST /onboarding/pool from everything entered so far (empty fields are left out). */
+/** Strict body of POST /onboarding/pool from everything entered so far (same shape the website sends). */
 function buildBody(submit: boolean): PoolOnboardingBody {
   const s = state;
-  const specifications: Specs = {};
-  const volumeLitres = parseNumber(s.volume);
-  const length = parseNumber(s.length);
-  const width = parseNumber(s.width);
-  const depth = parseNumber(s.depth);
-  if (volumeLitres !== undefined) specifications.volumeLitres = volumeLitres;
-  if (length !== undefined) specifications.length = length;
-  if (width !== undefined) specifications.width = width;
-  if (depth !== undefined) specifications.depth = depth;
-  if (s.selectedPoolType) specifications.poolType = POOL_TYPE[s.selectedPoolType];
-  if (s.selectedWaterTreatment) specifications.waterType = WATER_TYPE[s.selectedWaterTreatment];
-  if (s.selectedSurfaceFinish) specifications.surfaceType = SURFACE_TYPE[s.selectedSurfaceFinish];
+  const volumeLitres = parseLitres(s.volume);
+  const length = parseMeasure(s.length);
+  const width = parseMeasure(s.width);
+  const depth = parseMeasure(s.depth);
+  const specifications: Specs = {
+    poolType: POOL_TYPE[s.selectedPoolType],
+    waterType: WATER_TYPE[s.selectedWaterTreatment],
+    surfaceType: SURFACE_TYPE[s.selectedSurfaceFinish],
+    ...(volumeLitres ? { volumeLitres } : null),
+    ...(length ? { length } : null),
+    ...(width ? { width } : null),
+    ...(depth ? { depth } : null),
+  };
   return {
     ...(s.poolId ? { poolId: s.poolId } : null),
     location: {
       address: s.address.trim(),
-      ...(s.selectedCity ? { city: s.selectedCity } : null),
-      ...(s.postalCode.trim() ? { postalCode: s.postalCode.trim() } : null),
-      ...(s.accessInstructions.trim() ? { accessInstructions: s.accessInstructions.trim() } : null),
+      city: s.city.trim(),
+      postalCode: s.postalCode.trim(),
+      accessInstructions: packAccess(s.gateCode, s.accessNotes),
       ...(s.coords ? { location: s.coords } : null),
     },
     specifications,
-    ...(s.selectedPoolShape ? { shape: SHAPE[s.selectedPoolShape] } : null),
+    shape: SHAPE[s.selectedPoolShape],
     // photos still being picked are local files: they go up with the photos step's save
     ...(s.poolPhotos.every(isUploaded) ? { photos: s.poolPhotos } : null),
-    equipmentNotes: s.equipmentNotes.trim(),
-    ...(submit ? { submit: true } : null),
+    equipmentNotes: packEquipment(s.equipmentNotes, s),
+    submit,
   };
 }
 
@@ -303,118 +360,86 @@ export function setAddress(value: string) {
   // the coordinates belong to the picked suggestion: editing the text invalidates them
   setState({ address: value, coords: null, ...(state.addressError ? { addressError: "" } : null) });
 }
-/** A Google suggestion was picked: fill the address fields and keep its coordinates. The city is only set when it is one of the app's cities. */
+/** A Google suggestion was picked: fill the address fields and keep its coordinates. */
 export function applyPickedPlace(p: { street: string; formattedAddress: string; postalCode: string; city: string; lat: number; lng: number }) {
-  const norm = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
-  const city = cityOptions.find((c) => norm(c) === norm(p.city));
   setState({
     address: p.street || p.formattedAddress,
     ...(p.postalCode ? { postalCode: p.postalCode } : null),
-    ...(city ? { selectedCity: city } : null),
+    ...(p.city ? { city: p.city } : null),
     coords: { lat: p.lat, lng: p.lng },
     addressError: "",
-    ...(p.postalCode ? { postalCodeError: "" } : null),
-    ...(city ? { cityError: "" } : null),
   });
 }
 export function setPostalCode(value: string) {
-  setState({ postalCode: value, ...(state.postalCodeError ? { postalCodeError: "" } : null) });
-}
-export function setAccessInstructions(value: string) {
-  setState({ accessInstructions: value });
+  setState({ postalCode: value });
 }
 export function setCity(value: string) {
-  setState({ selectedCity: value, cityError: "" });
+  setState({ city: value });
 }
-
-function validateAddress() {
-  if (state.address.trim().length === 0) {
-    setState({ addressError: "Pool address is required" });
-    return false;
-  }
-  setState({ addressError: "" });
-  return true;
+export function setGateCode(value: string) {
+  setState({ gateCode: value });
 }
-function validateCity() {
-  if (state.selectedCity.length === 0) {
-    setState({ cityError: "Please select a city" });
-    return false;
-  }
-  setState({ cityError: "" });
-  return true;
-}
-function validatePostalCode() {
-  if (state.postalCode.trim().length === 0) {
-    setState({ postalCodeError: "Postal code is required" });
-    return false;
-  }
-  setState({ postalCodeError: "" });
-  return true;
+export function setAccessNotes(value: string) {
+  setState({ accessNotes: value });
 }
 
 export async function continueFromPoolLocation() {
-  const a = validateAddress();
-  const b = validateCity();
-  const c = validatePostalCode();
-  if (!(a && b && c)) return;
+  // the address is the one thing the backend needs to create the pool (the website asks for nothing else)
+  if (state.address.trim().length === 0) {
+    setState({ addressError: "Enter the pool address" });
+    return;
+  }
+  setState({ addressError: "" });
 
   await saveAndGo(2, "/(auth)/pool-specifications");
 }
 
 // ─── Step 2 ───────────────────────────────────────────────────────
+const clearSpecError = (field: SpecField) =>
+  state.specErrors[field] ? { specErrors: { ...state.specErrors, [field]: "" } } : null;
 export function setVolume(value: string) {
-  setState({ volume: value });
+  setState({ volume: value, ...clearSpecError("volume") });
 }
 export function setLength(value: string) {
-  setState({ length: value });
+  setState({ length: value, ...clearSpecError("length") });
 }
 export function setWidth(value: string) {
-  setState({ width: value });
+  setState({ width: value, ...clearSpecError("width") });
 }
 export function setDepth(value: string) {
-  setState({ depth: value });
+  setState({ depth: value, ...clearSpecError("depth") });
 }
 export function selectPoolType(value: string) {
-  setState({ selectedPoolType: value, poolTypeError: "" });
+  setState({ selectedPoolType: value });
 }
 export function selectWaterTreatment(value: string) {
-  setState({ selectedWaterTreatment: value, waterTreatmentError: "" });
+  setState({ selectedWaterTreatment: value });
 }
 export function selectSurfaceFinish(value: string) {
-  setState({ selectedSurfaceFinish: value, surfaceFinishError: "" });
+  setState({ selectedSurfaceFinish: value });
 }
 
 export async function continueFromPoolSpecifications() {
-  const a = state.selectedPoolType.length > 0;
-  const b = state.selectedWaterTreatment.length > 0;
-  const c = state.selectedSurfaceFinish.length > 0;
-  setState({
-    poolTypeError: a ? "" : "Please select pool type",
-    waterTreatmentError: b ? "" : "Please select water treatment",
-    surfaceFinishError: c ? "" : "Please select surface finish",
-  });
-  if (!(a && b && c)) return;
-
-  if ([state.volume, state.length, state.width, state.depth].some((v) => Number.isNaN(parseNumber(v)))) {
-    errorMsg("Error", "Volume and dimensions must be valid numbers");
-    return;
-  }
+  const check = (value: string, parsed: number | undefined, unit: string) =>
+    !value.trim() ? "Required" : parsed === undefined ? `Enter ${unit} as a number` : "";
+  const specErrors = {
+    volume: check(state.volume, parseLitres(state.volume), "litres"),
+    length: check(state.length, parseMeasure(state.length), "metres"),
+    width: check(state.width, parseMeasure(state.width), "metres"),
+    depth: check(state.depth, parseMeasure(state.depth), "metres"),
+  };
+  setState({ specErrors });
+  if (Object.values(specErrors).some(Boolean)) return;
 
   await saveAndGo(3, "/(auth)/pool-shape");
 }
 
 // ─── Step 3 ───────────────────────────────────────────────────────
 export function selectPoolShape(value: string) {
-  setState({ selectedPoolShape: value, poolShapeError: "" });
+  setState({ selectedPoolShape: value });
 }
 
 export async function continueFromPoolShape() {
-  if (state.selectedPoolShape.length === 0) {
-    setState({ poolShapeError: "Please select a pool shape" });
-    return;
-  }
-  setState({ poolShapeError: "" });
-
   await saveAndGo(4, "/(auth)/pool-photos");
 }
 
@@ -465,6 +490,9 @@ export async function continueFromPoolPhotos() {
 export function setEquipmentNotes(value: string) {
   setState({ equipmentNotes: value });
 }
+export function toggleEquipment(key: EquipmentFlag) {
+  setState({ [key]: !state[key] } as Partial<PoolRegistrationState>);
+}
 
 export async function continueFromEquipmentNotes() {
   await saveAndGo(6, "/(auth)/confirmation");
@@ -474,7 +502,8 @@ export async function continueFromEquipmentNotes() {
 export async function submitForReview() {
   setState({ isLoading: true });
   try {
-    await savePool(true);
+    const saved = await savePool(true);
+    setState({ submitMessage: saved.message ?? "" });
     // Get.offAllNamed(AppRoutes.ALL_SET)
     if (router.canDismiss()) router.dismissAll();
     router.replace("/(auth)/all-set");
@@ -486,7 +515,7 @@ export async function submitForReview() {
 }
 
 export function editSection(
-  route: "/(main)/edit-profile" | "/(auth)/pool-location" | "/(auth)/pool-specifications" | "/(auth)/pool-photos",
+  route: "/(auth)/pool-location" | "/(auth)/pool-specifications" | "/(auth)/pool-shape" | "/(auth)/pool-photos",
 ) {
   router.push(route);
 }

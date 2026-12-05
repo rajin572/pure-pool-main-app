@@ -1,7 +1,7 @@
 import { View } from "react-native";
 import tw from "@/lib/tailwind";
-import { PageShell, PrimaryButton, TextArea } from "./components";
-import { continueFromEquipmentNotes, setEquipmentNotes, usePoolRegistration } from "./store";
+import { CheckRow, FieldLabel, PageShell, PrimaryButton, TextArea } from "./components";
+import { continueFromEquipmentNotes, EQUIPMENT_CHECKLIST, setEquipmentNotes, toggleEquipment, usePoolRegistration } from "./store";
 
 export default function EquipmentNotesScreen() {
   const s = usePoolRegistration();
@@ -14,12 +14,24 @@ export default function EquipmentNotesScreen() {
     >
       <View style={tw`h-5`} />
 
+      <FieldLabel text="Equipment details (optional)" />
+      <View style={tw`h-[6px]`} />
       <TextArea
         value={s.equipmentNotes}
         onChangeText={setEquipmentNotes}
-        hint="e.g. AstralPool 1HP pump, sand filter, electric heat pump, automatic pool cover... (optional)"
+        hint="e.g. AstralPool 1HP pump, sand filter, electric heat pump, automatic pool cover…"
         height={120}
       />
+
+      <View style={tw`h-5`} />
+
+      <FieldLabel text="Quick equipment checklist:" />
+      <View style={tw`h-2`} />
+      <View style={tw`gap-[10px]`}>
+        {EQUIPMENT_CHECKLIST.map((item) => (
+          <CheckRow key={item.key} text={item.text} checked={s[item.key]} onPress={() => toggleEquipment(item.key)} />
+        ))}
+      </View>
 
       <View style={tw`h-7`} />
 

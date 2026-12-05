@@ -21,6 +21,7 @@ const store = createStore({
   otp: OTP_EMPTY,
   resendTimer: 45,
   canResendOtp: false,
+  isResending: false,
   isPasswordVisible: false,
   isConfirmPasswordVisible: false,
   agreeToTerms: true,
@@ -153,9 +154,11 @@ export async function verifyOtp() {
 }
 
 export async function resendOtp() {
-  if (!store.get().canResendOtp) return;
+  // One request at a time: the mail can take a few seconds and a second tap would send a second code.
+  if (!store.get().canResendOtp || store.get().isResending) return;
 
   try {
+    set({ isResending: true });
     await reduxStore
       .dispatch(authApi.endpoints.resendVerification.initiate({ email: store.get().email.trim() }))
       .unwrap();
@@ -164,6 +167,8 @@ export async function resendOtp() {
     startResendTimer();
   } catch (e) {
     errorMsg("Error", getErrorMessage(e));
+  } finally {
+    set({ isResending: false });
   }
 }
 
