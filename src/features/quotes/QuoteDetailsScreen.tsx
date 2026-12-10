@@ -21,6 +21,7 @@ import tw, { colors } from "@/lib/tailwind";
 import { errorMsg, successMsg } from "@/lib/toast";
 import DeclineQuoteDialog from "./DeclineQuoteDialog";
 import { daysLeftText, declineReasonLabel, KIND_LABEL, money, poolName, QuoteStatusBadge, quoteTitle } from "./quoteView";
+import { Previewable } from "@/components/ui/ImageViewer";
 
 /** New screen (GET /quotes/:id + respond / repair-sign / reopen), laid out like Invoice details; data and actions follow the website quote page. */
 export default function QuoteDetailsScreen() {
@@ -366,9 +367,9 @@ function Photos({ photos }: { photos: string[] }) {
   return (
     <View style={tw`flex-row flex-wrap gap-2.5`}>
       {photos.map((p, i) => (
-        <View key={`${p}-${i}`} style={{ width: cell, height: cell }}>
+        <Previewable key={`${p}-${i}`} uri={assetUrl(p)} gallery={photos.map((x) => assetUrl(x))} style={{ width: cell, height: cell }}>
           <Image source={{ uri: assetUrl(p) }} style={tw`w-full h-full rounded-[10px]`} contentFit="cover" />
-        </View>
+        </Previewable>
       ))}
     </View>
   );

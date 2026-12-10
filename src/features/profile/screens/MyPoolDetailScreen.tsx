@@ -12,6 +12,7 @@ import { metres, typeLabel, volumeLitres } from "@/features/pools/poolView";
 import { assetUrl } from "@/lib/asset";
 import tw from "@/lib/tailwind";
 import SubScreen from "../components/SubScreen";
+import { usePullRefresh } from "@/lib/pullRefresh";
 
 /** Chip options as the design draws them (read-only here; a backend value outside them selects no chip). */
 const POOL_TYPES = ["Residential", "Commercial", "I don't know"];
@@ -94,6 +95,7 @@ export default function MyPoolDetailScreen() {
 }
 
 function PoolForm({ details }: { details: PoolDetails }) {
+  const refreshControl = usePullRefresh();
   const { pool, property } = details;
   const photos = (pool.photos ?? []).map((p) => assetUrl(p) as string);
   const litres = volumeLitres(pool.volumeM3);
@@ -103,7 +105,7 @@ function PoolForm({ details }: { details: PoolDetails }) {
 
   return (
     <>
-      <ScrollView style={tw`flex-1`} contentContainerStyle={tw`px-4 pt-4 pb-6`}>
+      <ScrollView refreshControl={refreshControl} style={tw`flex-1`} contentContainerStyle={tw`px-4 pt-4 pb-6`}>
         <Field label="Pool Address" value={property?.address ?? ""} />
         <View style={tw`h-3`} />
         <View style={tw`flex-row items-start`}>

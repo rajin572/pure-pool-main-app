@@ -7,6 +7,7 @@ import { GradientView } from "@/components/ui/Gradient";
 import { assetUrl } from "@/lib/asset";
 import { formatDayMonthYear } from "@/lib/format";
 import tw from "@/lib/tailwind";
+import { Previewable } from "@/components/ui/ImageViewer";
 
 const GREY = "#9CA3AF";
 /** Same gradient as the technician app's chat bubbles (reversed brand gradient) */
@@ -60,7 +61,11 @@ function Attachment({ url }: { url: string }) {
       </Pressable>
     );
   }
-  return <Image source={{ uri: src }} style={tw`mt-1 w-full h-[150px] rounded-lg bg-line`} contentFit="cover" />;
+  return (
+    <Previewable uri={src}>
+      <Image source={{ uri: src }} style={tw`mt-1 w-full h-[150px] rounded-lg bg-line`} contentFit="cover" />
+    </Previewable>
+  );
 }
 
 /** SYSTEM rows (the hand-over banner is written for the office), shown to the customer as a plain status line */

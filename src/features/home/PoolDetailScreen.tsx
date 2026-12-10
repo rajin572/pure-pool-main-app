@@ -35,6 +35,8 @@ import FlutterIcon from "@/components/ui/FlutterIcon";
 import { openContract } from "@/features/contracts/ContractsScreen";
 import { currentContract, planName } from "@/features/contracts/contractView";
 import { formatDayMonthYear } from "@/lib/format";
+import { usePullRefresh } from "@/lib/pullRefresh";
+import { Previewable } from "@/components/ui/ImageViewer";
 
 const GREEN = colors.success;
 
@@ -42,6 +44,7 @@ const cardCls = "bg-white rounded-[14px] border border-line";
 
 /** Port of feature/homepage/pool_detail_screen.dart + PoolDetailController. Opened with `?poolId=` (pool `_id`). */
 export default function PoolDetailScreen() {
+  const refreshControl = usePullRefresh();
   const { poolId } = useLocalSearchParams<{ poolId?: string }>();
   const id = poolId ?? "";
   const pool = useGetPoolQuery(id, { skip: !id });
@@ -57,7 +60,7 @@ export default function PoolDetailScreen() {
   return (
     <View style={tw`flex-1 bg-screen`}>
       <StatusBar style="light" />
-      <ScrollView showsVerticalScrollIndicator={false}>
+      <ScrollView refreshControl={refreshControl} showsVerticalScrollIndicator={false}>
         <PoolImage uri={assetUrl(poolPhoto(details?.pool.photos))} />
         <View style={tw`pt-4 px-4 pb-6`}>
           <QueryState isLoading={pool.isLoading} error={pool.error} onRetry={pool.refetch} isEmpty={!id || !details} emptyText="Pool not found">
@@ -141,12 +144,14 @@ function PoolImage({ uri }: { uri?: string }) {
       {failed || !uri ? (
         <View style={tw`w-full h-[260px] bg-line`} />
       ) : (
-        <Image
-          source={{ uri }}
-          style={tw`w-full h-[260px]`}
-          contentFit="cover"
-          onError={() => setFailed(true)}
-        />
+        <Previewable uri={uri}>
+          <Image
+            source={{ uri }}
+            style={tw`w-full h-[260px]`}
+            contentFit="cover"
+            onError={() => setFailed(true)}
+          />
+        </Previewable>
       )}
       <Pressable
         onPress={() => router.back()}

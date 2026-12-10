@@ -6,9 +6,11 @@ import tw, { colors } from "@/lib/tailwind";
 import SubScreen from "../components/SubScreen";
 import { go } from "../nav";
 import FlutterIcon from "@/components/ui/FlutterIcon";
+import { usePullRefresh } from "@/lib/pullRefresh";
 
 /** Port of screen/my_pools_screen.dart + controller/my_pools_controller.dart (GET /pools; opens a pool by its _id). */
 export default function MyPoolsScreen() {
+  const refreshControl = usePullRefresh();
   const { data, isLoading, error, refetch } = useGetPoolsQuery();
   const pools = data?.data ?? [];
 
@@ -21,7 +23,7 @@ export default function MyPoolsScreen() {
         isEmpty={pools.length === 0}
         emptyText="No pools yet"
       >
-        <FlatList
+        <FlatList refreshControl={refreshControl}
           data={pools}
           keyExtractor={(pool) => pool._id}
           contentContainerStyle={tw`px-4 pt-4 pb-6`}

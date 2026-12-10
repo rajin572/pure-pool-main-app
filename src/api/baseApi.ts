@@ -96,10 +96,13 @@ const baseQueryWithAuth: Query = async (args, api, extra) => {
   return result;
 };
 
+/** Every cache tag; pull-to-refresh invalidates them all. */
+export const TAG_TYPES = ["Auth", "Onboarding", "Notification", "Plan", "Pool", "Document", "Contract", "Quote", "Invoice", "VisitReport", "ServiceRequest", "Conversation"] as const;
+
 export const baseApi = createApi({
   reducerPath: "api",
   baseQuery: baseQueryWithAuth,
   // Add a tag here whenever you add a cacheable resource
-  tagTypes: ["Auth", "Onboarding", "Notification", "Plan", "Pool", "Document", "Contract", "Quote", "Invoice", "VisitReport", "ServiceRequest", "Conversation"],
+  tagTypes: TAG_TYPES,
   endpoints: () => ({}),
 });

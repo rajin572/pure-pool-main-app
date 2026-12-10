@@ -8,7 +8,7 @@ import { ImagesLink } from "@/config/images";
 import { getErrorMessage } from "@/lib/errors";
 import { errorMsg, successMsg } from "@/lib/toast";
 import tw from "@/lib/tailwind";
-import { AuthBackButton, AuthButton, AuthCheckbox, AuthLabel, AuthScaffold, AuthTextField, Gap } from "./components";
+import { AuthBackButton, AuthButton, AuthLabel, AuthScaffold, AuthTextField, Gap } from "./components";
 import { AUTH_ROUTES, offAll, push } from "./routes";
 import { routeForUser, startSession } from "./session";
 import { emailError as getEmailError } from "./validators";
@@ -18,13 +18,11 @@ export default function SignInScreen() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isPasswordVisible, setPasswordVisible] = useState(false);
-  const [rememberMe, setRememberMe] = useState(false);
   const [isLoading, setLoading] = useState(false);
   const [login] = useLoginMutation();
   const [emailError, setEmailError] = useState("");
   const [passwordError, setPasswordError] = useState("");
 
-  const toggleRememberMe = () => setRememberMe((v) => !v);
 
   const validateSignInForm = () => {
     const e = getEmailError(email);
@@ -41,8 +39,7 @@ export default function SignInScreen() {
       setLoading(true);
       const res = await login({ email: email.trim(), password }).unwrap();
       const session = parseSession(res);
-      // "Remember me" off keeps the tokens in memory only (the backend has no flag for it)
-      if (!session || !(await startSession(session, rememberMe))) return;
+      if (!session || !(await startSession(session))) return;
       successMsg("Success", "Signed in successfully!");
       offAll(await routeForUser(session.user));
     } catch (e) {
@@ -107,14 +104,8 @@ export default function SignInScreen() {
 
       <Gap h={12} />
 
-      {/* Remember me + Forgot password */}
-      <View style={tw`flex-row justify-between items-center`}>
-        <Pressable onPress={toggleRememberMe} style={tw`flex-row items-center`}>
-          <AuthCheckbox checked={rememberMe} onPress={toggleRememberMe} radius={6} uncheckedBorderColor="#1668D6" checkedBorder />
-          <AppText weight="semibold" cls="text-[14px] text-primary ml-1.5">
-            Remember me
-          </AppText>
-        </Pressable>
+      {/* Forgot password (owner 2026-12-10: no "Remember me"; the session is always kept until logout) */}
+      <View style={tw`flex-row justify-end items-center`}>
         <Pressable onPress={() => push(AUTH_ROUTES.forgotPasswordEmail)}>
           <AppText weight="semibold" cls="text-[14px] text-primary">
             Forgot password?

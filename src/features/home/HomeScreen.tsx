@@ -28,6 +28,7 @@ import { useGetVisitReportsQuery } from "@/api/visitReportApi";
 import type { VisitReportRow } from "@/api/visitReportTypes";
 import { dateParts, openReport, reportDate, useRowSubtitle } from "@/features/history/reportView";
 import FlutterIcon from "@/components/ui/FlutterIcon";
+import { usePullRefresh } from "@/lib/pullRefresh";
 
 /**
  * The pool the Home cards show: the first pool of `GET /pools` (newest first), plus its details
@@ -48,11 +49,12 @@ const todayText = () => {
 
 /** Port of feature/homepage/home_screen.dart */
 export default function HomeScreen() {
+  const refreshControl = usePullRefresh();
   const [sheetOpen, setSheetOpen] = useState(false);
 
   return (
     <View style={tw`flex-1 bg-screen`}>
-      <ScrollView showsVerticalScrollIndicator={false}>
+      <ScrollView refreshControl={refreshControl} showsVerticalScrollIndicator={false}>
         <Header />
         <View
           style={[

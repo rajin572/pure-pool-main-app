@@ -14,6 +14,7 @@ import LogoutDialog from "../components/LogoutDialog";
 import { APP_VERSION, languageOf } from "../data";
 import { go } from "../nav";
 import FlutterIcon from "@/components/ui/FlutterIcon";
+import { usePullRefresh } from "@/lib/pullRefresh";
 
 /** Flutter `Icons.<name>` rendered with FlutterIcon */
 type IconSpec = { lib: "flutter"; name: ComponentProps<typeof FlutterIcon>["name"] };
@@ -36,6 +37,7 @@ const MenuIcon = ({ icon }: { icon: IconSpec }) =>
 
 /** Port of screen/profile_screen.dart + controller/profile_controller.dart */
 export default function ProfileScreen() {
+  const refreshControl = usePullRefresh();
   const insets = useSafeAreaInsets();
   const { user, isLoading, error, refetch, signOut } = useAuth();
   // plan line: hidden while loading, without an active contract, and on any error (403 for a pending customer)
@@ -111,7 +113,7 @@ export default function ProfileScreen() {
 
   return (
     <>
-      <ScrollView
+      <ScrollView refreshControl={refreshControl}
         style={tw`flex-1 bg-screen`}
         contentContainerStyle={{ paddingLeft: 16, paddingTop: insets.top + 16, paddingRight: 16, paddingBottom: 130 }}
         showsVerticalScrollIndicator={false}

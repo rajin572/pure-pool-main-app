@@ -14,12 +14,14 @@ import { getErrorMessage, isPendingReview } from "@/lib/errors";
 import { formatCurrency } from "@/lib/format";
 import tw, { colors } from "@/lib/tailwind";
 import SubScreen from "../components/SubScreen";
+import { usePullRefresh } from "@/lib/pullRefresh";
 
 /**
  * screen/my_plans_screen.dart was an empty header in the Flutter design; built in the app's card style.
  * "Your current plan" comes from GET /contracts, the list below from GET /plans.
  */
 export default function MyPlansScreen() {
+  const refreshControl = usePullRefresh();
   const plansQuery = useGetPlansQuery();
   const contractsQuery = useGetContractsQuery();
   const plans = plansQuery.data?.data ?? [];
@@ -41,7 +43,7 @@ export default function MyPlansScreen() {
         isEmpty={plans.length === 0 && !current}
         emptyText="No plans available"
       >
-        <FlatList
+        <FlatList refreshControl={refreshControl}
           data={plans}
           keyExtractor={(p) => idOf(p)}
           contentContainerStyle={tw`px-4 pt-4 pb-6`}

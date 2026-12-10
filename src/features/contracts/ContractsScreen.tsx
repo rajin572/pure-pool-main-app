@@ -9,6 +9,7 @@ import SubScreen from "@/features/profile/components/SubScreen";
 import tw, { colors } from "@/lib/tailwind";
 import ContractStatusBadge from "./ContractStatusBadge";
 import { daysLeftText, planName, poolOf, priceText, termText } from "./contractView";
+import { usePullRefresh } from "@/lib/pullRefresh";
 
 /** Route typed by `.expo/types`, which expo regenerates on the next start (the route file is new). */
 export const openContract = (contractId: string) =>
@@ -16,13 +17,14 @@ export const openContract = (contractId: string) =>
 
 /** screen/contracts_screen.dart was an empty header in the Flutter design; built in the app's list-card style (GET /contracts). */
 export default function ContractsScreen() {
+  const refreshControl = usePullRefresh();
   const { data, isLoading, error, refetch } = useGetContractsQuery();
   const contracts = data?.data ?? [];
 
   return (
     <SubScreen title="Contracts">
       <QueryState isLoading={isLoading} error={error} onRetry={refetch} isEmpty={contracts.length === 0} emptyText="No contracts yet">
-        <FlatList
+        <FlatList refreshControl={refreshControl}
           data={contracts}
           keyExtractor={(c) => c._id}
           contentContainerStyle={tw`px-4 pt-4 pb-6`}

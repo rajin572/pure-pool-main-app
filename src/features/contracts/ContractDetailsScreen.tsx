@@ -19,9 +19,11 @@ import tw, { colors } from "@/lib/tailwind";
 import { errorMsg, successMsg } from "@/lib/toast";
 import ContractStatusBadge from "./ContractStatusBadge";
 import { daysLeftText, planName, planOf, poolOf, priceText, termText } from "./contractView";
+import { usePullRefresh } from "@/lib/pullRefresh";
 
 /** New screen (no Flutter design): contract details + the sign form. Opened with `?contractId=` (contract `_id`). */
 export default function ContractDetailsScreen() {
+  const refreshControl = usePullRefresh();
   const { contractId } = useLocalSearchParams<{ contractId?: string }>();
   const id = contractId ?? "";
   const { data, isLoading, error, refetch } = useGetContractQuery(id, { skip: !id });
@@ -36,7 +38,7 @@ export default function ContractDetailsScreen() {
         </View>
         <QueryState isLoading={isLoading} error={error} onRetry={refetch} isEmpty={!id || !contract} emptyText="Contract not found">
           {contract ? (
-            <ScrollView style={tw`flex-1`} contentContainerStyle={tw`p-4`} keyboardShouldPersistTaps="handled">
+            <ScrollView refreshControl={refreshControl} style={tw`flex-1`} contentContainerStyle={tw`p-4`} keyboardShouldPersistTaps="handled">
               <Summary contract={contract} />
               <View style={tw`h-4`} />
               <Details contract={contract} />

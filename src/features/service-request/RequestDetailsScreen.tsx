@@ -15,6 +15,7 @@ import { formatDayMonthYear } from "@/lib/format";
 import tw, { colors } from "@/lib/tailwind";
 import { errorMsg, successMsg } from "@/lib/toast";
 import { RequestStatusBadge, requestPoolName, requestTitle, URGENCY_LABEL } from "./requestView";
+import { Previewable } from "@/components/ui/ImageViewer";
 
 /** "15 Nov 2026, 14:30" (device time zone) */
 const dateTime = (iso?: string) => {
@@ -236,9 +237,9 @@ function Photos({ photos }: { photos: string[] }) {
   return (
     <View style={tw`flex-row flex-wrap gap-2.5`}>
       {photos.map((p, i) => (
-        <View key={`${p}-${i}`} style={{ width: cell, height: cell }}>
+        <Previewable key={`${p}-${i}`} uri={assetUrl(p)} gallery={photos.map((x) => assetUrl(x))} style={{ width: cell, height: cell }}>
           <Image source={{ uri: assetUrl(p) }} style={tw`w-full h-full rounded-[10px]`} contentFit="cover" />
-        </View>
+        </Previewable>
       ))}
     </View>
   );
