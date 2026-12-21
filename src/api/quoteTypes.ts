@@ -23,6 +23,12 @@ export interface QuoteTechnician {
   area?: string;
 }
 
+/** Service terms the quote was sent with (detail only; null on quotes sent before terms existed). */
+export interface QuoteTerms {
+  version: string;
+  clauses: { title: string; paragraphs: string[] }[];
+}
+
 export interface Quote {
   _id: string;
   id?: string;
@@ -56,6 +62,8 @@ export interface Quote {
   invoiceId?: string;
   /** detail only */
   technician?: QuoteTechnician | null;
+  /** detail only */
+  terms?: QuoteTerms | null;
   /** days until `validUntil` (negative when past), null when no deadline */
   daysLeft: number | null;
 }
@@ -75,5 +83,5 @@ export interface QuoteListQuery {
 
 /** strict body of `POST /quotes/:id/respond` */
 export type QuoteRespondBody =
-  | { accept: true }
+  | { accept: true; termsAccepted?: true }
   | { accept: false; reason?: QuoteDeclineReason; note?: string };

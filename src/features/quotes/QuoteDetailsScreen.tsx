@@ -20,6 +20,7 @@ import { formatDayMonthYear } from "@/lib/format";
 import tw, { colors } from "@/lib/tailwind";
 import { errorMsg, successMsg } from "@/lib/toast";
 import DeclineQuoteDialog from "./DeclineQuoteDialog";
+import QuoteTermsDialog from "./QuoteTermsDialog";
 import { daysLeftText, declineReasonLabel, KIND_LABEL, money, poolName, QuoteStatusBadge, quoteTitle } from "./quoteView";
 import { Previewable } from "@/components/ui/ImageViewer";
 
@@ -33,6 +34,8 @@ export default function QuoteDetailsScreen() {
   const [respond, { isLoading: responding }] = useRespondQuoteMutation();
   const [reopen, { isLoading: reopening }] = useReopenQuoteMutation();
   const [declineOpen, setDeclineOpen] = useState(false);
+  const [termsAccepted, setTermsAccepted] = useState(false);
+  const [termsOpen, setTermsOpen] = useState(false);
 
   const daysLeft = quote?.daysLeft ?? null;
   // an expired deadline can no longer be answered or reopened (the backend would answer 409 "Quote expired")
@@ -43,8 +46,12 @@ export default function QuoteDetailsScreen() {
 
   const onAccept = async () => {
     if (!quote || responding) return;
+    if (quote.terms && !termsAccepted) {
+      errorMsg("Terms and conditions", "Tick the box to accept the terms and conditions first.");
+      return;
+    }
     try {
-      await respond({ id: quoteId, body: { accept: true } }).unwrap();
+      await respond({ id: quoteId, body: { accept: true, ...(quote.terms ? { termsAccepted: true as const } : {}) } }).unwrap();
       successMsg("Quote accepted");
     } catch (e) {
       errorMsg("Could not accept the quote", getErrorMessage(e));
@@ -147,6 +154,27 @@ export default function QuoteDetailsScreen() {
 
             {showActions ? (
               <View style={tw`px-4 pt-2 pb-4`}>
+                {waiting && quote.terms ? (
+                  <View style={tw`mb-3 flex-row items-center`}>
+                    <AuthCheckbox
+                      checked={termsAccepted}
+                      onPress={() => setTermsAccepted((v) => !v)}
+                      radius={6}
+                      uncheckedBorderColor="#1668D6"
+                      checkedBorder
+                    />
+                    <Pressable onPress={() => setTermsAccepted((v) => !v)} style={tw`ml-2`}>
+                      <AppText weight="medium" cls="text-[13px] text-body">
+                        I accept the
+                      </AppText>
+                    </Pressable>
+                    <Pressable onPress={() => setTermsOpen(true)} hitSlop={8} style={tw`ml-1`}>
+                      <AppText weight="bold" cls="text-[13px] text-primary underline">
+                        terms and conditions
+                      </AppText>
+                    </Pressable>
+                  </View>
+                ) : null}
                 {waiting ? (
                   <View style={tw`flex-row`}>
                     <Pressable
@@ -169,6 +197,7 @@ export default function QuoteDetailsScreen() {
               </View>
             ) : null}
 
+            {termsOpen && quote.terms ? <QuoteTermsDialog terms={quote.terms} onClose={() => setTermsOpen(false)} /> : null}
             {declineOpen ? (
               <DeclineQuoteDialog
                 visible
