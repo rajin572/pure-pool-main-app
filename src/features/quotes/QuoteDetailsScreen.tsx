@@ -347,6 +347,11 @@ function Breakdown({ quote }: { quote: Quote }) {
               <AppText weight="medium" cls="text-xs text-placeholder mt-0.5">
                 {`${item.quantity} x ${money(item.unitPrice, cur)}`}
               </AppText>
+              {item.discount ? (
+                <AppText weight="medium" cls="text-xs text-success mt-0.5">
+                  {`${item.discountPercent}% discount (-${money(item.discount, cur)})`}
+                </AppText>
+              ) : null}
             </View>
             <AppText weight="bold" cls="ml-2 text-sm text-ink">
               {money(item.total, cur)}

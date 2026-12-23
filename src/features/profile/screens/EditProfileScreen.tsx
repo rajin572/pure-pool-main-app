@@ -2,7 +2,7 @@ import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import { router } from "expo-router";
 import { useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useGetMeQuery, useUpdateMeMutation } from "@/api/authApi";
 import type { AuthUser } from "@/api/types";
@@ -73,7 +73,7 @@ function EditProfileForm({ user }: { user: AuthUser }) {
 
   return (
     <SafeAreaView style={tw`flex-1 bg-screen`}>
-      <KeyboardAvoidingView style={tw`flex-1`} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <View style={tw`flex-1`}>
         <View style={tw`px-4 pt-3`}>
           <ScreenHeader title="Edit Profile" />
         </View>
@@ -117,7 +117,7 @@ function EditProfileForm({ user }: { user: AuthUser }) {
         <View style={tw`px-4 pt-2 pb-4`}>
           <GradientButton text={isSaving ? "Saving..." : "Edit Profile"} height={48} onPress={onSave} />
         </View>
-      </KeyboardAvoidingView>
+      </View>
     </SafeAreaView>
   );
 }

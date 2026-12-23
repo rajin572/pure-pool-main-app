@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useChangePasswordMutation, useGetMeQuery } from "@/api/authApi";
 import { endSession } from "@/api/baseApi";
@@ -78,7 +78,7 @@ export default function ChangePasswordScreen() {
 
   return (
     <SafeAreaView style={tw`flex-1 bg-screen`}>
-      <KeyboardAvoidingView style={tw`flex-1`} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <View style={tw`flex-1`}>
         <View style={tw`px-4 pt-3`}>
           <ScreenHeader title="Change Password" />
         </View>
@@ -92,7 +92,7 @@ export default function ChangePasswordScreen() {
         <View style={tw`px-4 pt-2 pb-4`}>
           <GradientButton text={isSaving ? "Updating..." : "Update Password"} height={48} onPress={onUpdatePassword} />
         </View>
-      </KeyboardAvoidingView>
+      </View>
     </SafeAreaView>
   );
 }

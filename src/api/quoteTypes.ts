@@ -12,6 +12,9 @@ export interface QuoteLineItem {
   details?: string;
   quantity: number;
   unitPrice: number;
+  /** Line discount; `total` is after it. */
+  discountPercent?: number;
+  discount?: number;
   total: number;
 }
 

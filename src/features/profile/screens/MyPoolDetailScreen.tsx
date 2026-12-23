@@ -1,8 +1,11 @@
 import { Image } from "expo-image";
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { ScrollView, View } from "react-native";
-import { useGetPoolQuery } from "@/api/poolApi";
+import { Pressable, ScrollView, View } from "react-native";
+import { useGetPoolQuery, useSetVisitSlotMutation } from "@/api/poolApi";
+import GradientButton from "@/components/ui/GradientButton";
+import { errorMsg, successMsg } from "@/lib/toast";
+import { getErrorMessage } from "@/lib/errors";
 import type { PoolDetails } from "@/api/types";
 import { AppText } from "@/components/ui/AppText";
 import { GradientView } from "@/components/ui/Gradient";
@@ -79,6 +82,77 @@ function ChipGroup({ options, selected, columns = 3 }: { options: string[]; sele
   );
 }
 
+const DAYS = [
+  { value: 1, label: "Mon" },
+  { value: 2, label: "Tue" },
+  { value: 3, label: "Wed" },
+  { value: 4, label: "Thu" },
+  { value: 5, label: "Fri" },
+];
+const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+// 08:00 to 17:30 every half hour: the range the API accepts.
+const TIMES = Array.from({ length: 20 }, (_, i) => `${String(8 + Math.floor(i / 2)).padStart(2, "0")}:${i % 2 ? "30" : "00"}`);
+
+function SlotChip({ text, isSelected, onPress }: { text: string; isSelected: boolean; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} style={tw`mr-2 mb-2`}>
+      <View style={tw`h-9 px-3 rounded-[10px] items-center justify-center ${isSelected ? "bg-primary" : "bg-white border border-line"}`}>
+        <AppText weight="bold" cls={`text-xs ${isSelected ? "text-white" : "text-ink"}`}>
+          {text}
+        </AppText>
+      </View>
+    </Pressable>
+  );
+}
+
+/**
+ * Client document, 22 December 2026: the customer picks the weekly visit day and time; every week's
+ * visit is booked on it (the visits from tomorrow move when it changes).
+ */
+function VisitDayPicker({ poolId, weekDay, startTime }: { poolId: string; weekDay?: number; startTime?: string }) {
+  const [day, setDay] = useState(weekDay && weekDay >= 1 && weekDay <= 5 ? weekDay : 0);
+  const [time, setTime] = useState(startTime && TIMES.includes(startTime) ? startTime : "");
+  const [setSlot, { isLoading }] = useSetVisitSlotMutation();
+  const changed = !!day && !!time && (day !== weekDay || time !== startTime);
+
+  const save = async () => {
+    if (!changed || isLoading) return;
+    try {
+      const res = await setSlot({ poolId, weekDay: day, startTime: time }).unwrap();
+      successMsg(
+        "Visit day saved",
+        res.data.moved ? `From tomorrow your visits are on ${DAY_NAMES[day]} at ${time}.` : `Your weekly visits will be on ${DAY_NAMES[day]} at ${time}.`,
+      );
+    } catch (e) {
+      errorMsg("Could not save", getErrorMessage(e));
+    }
+  };
+
+  return (
+    <View style={tw`p-3 bg-white rounded-[10px] border border-line`}>
+      <AppText weight="bold" cls="text-sm text-ink">
+        Weekly visit day
+      </AppText>
+      <AppText cls="text-xs text-ink pt-1 pb-2">Your technician comes on this day every week.</AppText>
+      <View style={tw`flex-row flex-wrap`}>
+        {DAYS.map((d) => (
+          <SlotChip key={d.value} text={d.label} isSelected={day === d.value} onPress={() => setDay(d.value)} />
+        ))}
+      </View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+        {TIMES.map((t) => (
+          <SlotChip key={t} text={t} isSelected={time === t} onPress={() => setTime(t)} />
+        ))}
+      </ScrollView>
+      {changed ? (
+        <View style={tw`pt-1`}>
+          <GradientButton text={isLoading ? "Saving…" : "Save visit day"} onPress={save} />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
 /** Port of screen/my_pool_detail_screen.dart + controller/my_pool_detail_controller.dart (read-only, GET /pools/:id?poolId=). */
 export default function MyPoolDetailScreen() {
   const { poolId } = useLocalSearchParams<{ poolId?: string }>();
@@ -119,6 +193,13 @@ function PoolForm({ details }: { details: PoolDetails }) {
         </View>
         <View style={tw`h-3`} />
         <Field label="Access instructions" value={pool.accessInstructions ?? ""} minHeight={72} />
+        <View style={tw`h-3`} />
+        <VisitDayPicker
+          key={`${pool._id}-${pool.preferredVisitWeekDay}-${pool.preferredVisitTime}`}
+          poolId={pool._id}
+          weekDay={pool.preferredVisitWeekDay}
+          startTime={pool.preferredVisitTime}
+        />
         <View style={tw`h-3`} />
         <Label text="Pool Type" />
         <ChipGroup options={POOL_TYPES} selected={POOL_TYPES.indexOf(typeLabel(POOL_TYPE, pool.poolType))} />

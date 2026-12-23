@@ -1,6 +1,7 @@
 import { useFonts } from "expo-font";
 import { SplashScreen, Stack } from "expo-router";
 import { useEffect } from "react";
+import { KeyboardAvoidingView } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -44,13 +45,22 @@ export default function RootLayout() {
       <SafeAreaProvider>
         <Provider store={store}>
           <StatusBar style="dark" />
-          <Stack screenOptions={{ headerShown: false, animation: "slide_from_right" }}>
-            <Stack.Screen name="index" options={{ animation: "none" }} />
-            <Stack.Screen name="(splash-screen)" options={{ animation: "fade" }} />
-            <Stack.Screen name="(auth)" />
-            <Stack.Screen name="(tabs)" options={{ animation: "fade" }} />
-            <Stack.Screen name="(main)" />
-          </Stack>
+          {/*
+            One keyboard handler for every screen. Android draws edge-to-edge (Expo SDK 57, required on
+            Android 15+), so the window no longer shrinks when the keyboard opens and the keyboard covered
+            the inputs and buttons. "padding" lifts the screen above the keyboard on Android and iOS; a
+            screen's ScrollView then keeps the focused input in view. Modals are separate windows and
+            handle the keyboard themselves (DialogShell, SheetShell).
+          */}
+          <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
+            <Stack screenOptions={{ headerShown: false, animation: "slide_from_right" }}>
+              <Stack.Screen name="index" options={{ animation: "none" }} />
+              <Stack.Screen name="(splash-screen)" options={{ animation: "fade" }} />
+              <Stack.Screen name="(auth)" />
+              <Stack.Screen name="(tabs)" options={{ animation: "fade" }} />
+              <Stack.Screen name="(main)" />
+            </Stack>
+          </KeyboardAvoidingView>
           <Toast config={toastConfig} />
         </Provider>
       </SafeAreaProvider>

@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from "expo-router";
 import { Fragment, useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useGetContractQuery, useSignContractMutation } from "@/api/contractApi";
 import type { Contract } from "@/api/contractTypes";
@@ -32,7 +32,7 @@ export default function ContractDetailsScreen() {
 
   return (
     <SafeAreaView style={tw`flex-1 bg-screen`}>
-      <KeyboardAvoidingView style={tw`flex-1`} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <View style={tw`flex-1`}>
         <View style={tw`px-4 pt-3`}>
           <ScreenHeader title={contract?.number ?? "Contract"} />
         </View>
@@ -49,7 +49,7 @@ export default function ContractDetailsScreen() {
             </ScrollView>
           ) : null}
         </QueryState>
-      </KeyboardAvoidingView>
+      </View>
     </SafeAreaView>
   );
 }

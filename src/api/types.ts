@@ -142,6 +142,9 @@ export interface Pool {
   accessInstructions?: string;
   locationNotes?: string;
   notes?: string;
+  /** Weekly visit day (1 = Monday … 5 = Friday) and time chosen by the customer. */
+  preferredVisitWeekDay?: number;
+  preferredVisitTime?: string;
   createdAt?: string;
 }
 

@@ -1,5 +1,5 @@
 import { ReactNode } from "react";
-import { Modal, Pressable, View } from "react-native";
+import { KeyboardAvoidingView, Modal, Pressable, View } from "react-native";
 import tw from "@/lib/tailwind";
 
 interface Props {
@@ -15,16 +15,18 @@ interface Props {
 export default function DialogShell({ visible, onDismiss, barrierDismissible = true, children }: Props) {
   return (
     <Modal transparent animationType="fade" visible={visible} onRequestClose={onDismiss} statusBarTranslucent>
-      <View style={tw`flex-1 items-center justify-center px-6 bg-black/54`}>
+      {/* A modal is its own window, so the root keyboard handler does not reach it: the dialog moves
+          up above the keyboard here, and shrinks (its content scrolls) when the space is short. */}
+      <KeyboardAvoidingView behavior="padding" style={tw`flex-1 items-center justify-center px-6 py-6 bg-black/54`}>
         <Pressable style={tw`absolute top-0 left-0 right-0 bottom-0`} onPress={barrierDismissible ? onDismiss : undefined} />
         <View
           style={[
-            tw`w-full max-w-[560px] bg-white rounded-[20px]`
+            tw`w-full max-w-[560px] max-h-full bg-white rounded-[20px]`
           ]}
         >
           {children}
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

@@ -2,7 +2,7 @@ import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import { useFocusEffect } from "expo-router";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Pressable, RefreshControl, TextInput, View } from "react-native";
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, TextInput, View } from "react-native";
 import { useGetMeQuery } from "@/api/authApi";
 import { useAppDispatch } from "@/store/hooks";
 import {
@@ -222,7 +222,7 @@ function Messages({ id, mode }: { id: string; mode: ChatMode }) {
   const showState = conversation.isLoading || (!newest && !!conversation.error) || showEmpty;
 
   return (
-    <KeyboardAvoidingView style={tw`flex-1`} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+    <View style={tw`flex-1`}>
       {aiActive ? (
         <View style={tw`px-4 pb-2 items-end`}>
           <Pressable
@@ -371,6 +371,6 @@ function Messages({ id, mode }: { id: string; mode: ChatMode }) {
           </View>
         </View>
       </View>
-    </KeyboardAvoidingView>
+    </View>
   );
 }

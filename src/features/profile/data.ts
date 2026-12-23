@@ -49,14 +49,15 @@ export const LANGUAGE_LOCALE: Record<string, Locale> = {
 export const languageOf = (locale?: Locale | null) => LANGUAGES.find((l) => LANGUAGE_LOCALE[l] === locale) ?? "";
 
 /**
- * Contact details for the Contact us screen. PLACEHOLDERS from the Flutter design (qa.md Q-43: the owner supplies the
- * real values) - change them here only. The call, WhatsApp and mail links are built from these three.
+ * Contact details for the Contact us screen - change them here only. The call, WhatsApp and mail links are built from
+ * these three. Phone and email are the client's (23 December 2026); the office name and address below are still the
+ * Flutter design's placeholders (qa.md Q-43).
  */
 export const CONTACT = {
   hotlineText: "For urgent pipe leaks, electrical pump failures, or severe pool overflow.",
-  phone: "+34 912 345 678",
-  whatsapp: "+34 612 345 678",
-  email: "support@purepool.com",
+  phone: "+34 645 26 12 72",
+  whatsapp: "+34 645 26 12 72",
+  email: "infopurepool@gmail.com",
   hours: [
     { day: "Monday – Friday", time: "08:00 – 19:00" },
     { day: "Saturday", time: "09:00 – 14:00" },

@@ -29,6 +29,14 @@ export const poolApi = baseApi.injectEndpoints({
       query: (id) => ({ url: ENDPOINTS.poolEquipment(id), params: { limit: 100 } }),
       providesTags: (_r, _e, id) => [{ type: "Pool", id }],
     }),
+    /** `PUT /pools/:id/visit-slot`: weekly visit day and time (visits from tomorrow move with it). */
+    setVisitSlot: b.mutation<
+      ApiResponse<{ weekDay: number; startTime: string; moved: { cancelled: number; created: number } | null }>,
+      { poolId: string; weekDay: number; startTime: string }
+    >({
+      query: ({ poolId, ...body }) => ({ url: `${ENDPOINTS.pool(poolId)}/visit-slot`, method: "PUT", body }),
+      invalidatesTags: (_r, _e, arg) => [{ type: "Pool", id: arg.poolId }, "VisitReport"],
+    }),
     getDocuments: b.query<ApiResponse<PoolDocument[]>, DocumentQuery | void>({
       query: (arg) => ({ url: ENDPOINTS.documents, params: { limit: 100, ...(arg ?? {}) } }),
       providesTags: ["Document"],
@@ -42,4 +50,5 @@ export const {
   useGetPoolWaterQuery,
   useGetPoolEquipmentQuery,
   useGetDocumentsQuery,
+  useSetVisitSlotMutation,
 } = poolApi;
