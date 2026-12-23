@@ -4,7 +4,7 @@
 export type InvoiceStatus = "DRAFT" | "ISSUED" | "PAID" | "VOID";
 /** Computed by the backend: ISSUED becomes WAITING, or OVERDUE once `dueAt` has passed. */
 export type InvoiceDisplayStatus = "WAITING" | "OVERDUE" | "PAID" | "VOID" | "DRAFT";
-export type InvoiceKind = "INSTALLATION" | "REPAIR" | "REPAIR_DEPOSIT" | "REPAIR_BALANCE" | "EXTRA" | "RENEWAL" | "MANUAL";
+export type InvoiceKind = "INSTALLATION" | "REPAIR" | "REPAIR_DEPOSIT" | "REPAIR_BALANCE" | "EXTRA" | "RENEWAL" | "INSTALMENT" | "MANUAL";
 /** Category of the invoice (an enum, not free text). */
 export type InvoiceWhatFor = "YEARLY_PLAN" | "REPAIR" | "EXTRA_WORK";
 /** `tab` values the customer app sends; no tab = every invoice (VOID included). */
@@ -39,6 +39,9 @@ export interface Invoice {
   kind: InvoiceKind;
   status: InvoiceStatus;
   whatFor: InvoiceWhatFor;
+  /** payment n of N of an instalment plan (also set on the first payment invoice: kind INSTALLATION or RENEWAL) */
+  instalmentNumber?: number;
+  instalmentCount?: number;
   displayStatus: InvoiceDisplayStatus;
   /** populated `{ _id, name }` (list and detail) */
   poolId?: { _id: string; name?: string } | string | null;

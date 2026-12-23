@@ -19,6 +19,7 @@ import { FLUTTER_INPUT } from "@/lib/flutterText";
 import { formatDayMonthYear } from "@/lib/format";
 import tw, { colors } from "@/lib/tailwind";
 import { errorMsg, successMsg } from "@/lib/toast";
+import { planSummary } from "@/features/payments/instalmentView";
 import DeclineQuoteDialog from "./DeclineQuoteDialog";
 import QuoteTermsDialog from "./QuoteTermsDialog";
 import { daysLeftText, declineReasonLabel, KIND_LABEL, money, poolName, QuoteStatusBadge, quoteTitle } from "./quoteView";
@@ -100,12 +101,17 @@ export default function QuoteDetailsScreen() {
               <StatusNote quote={quote} />
 
               {quote.status === "ACCEPTED" && quote.contractId ? (
-                <ContractLink contractId={quote.contractId} hasInvoice={!!quote.invoiceId} />
+                <ContractLink
+                  contractId={quote.contractId}
+                  hasInvoice={!!quote.invoiceId}
+                  paid={quote.invoice?.status === "PAID"}
+                />
               ) : null}
               {needsRepairSignature(quote) ? <RepairSignForm quote={quote} /> : null}
 
               <SectionTitle>Quote breakdown</SectionTitle>
               <Breakdown quote={quote} />
+              {hasPlan(quote) ? <PaymentPlan quote={quote} /> : null}
 
               {quote.photos && quote.photos.length > 0 ? (
                 <>
@@ -251,10 +257,51 @@ function TotalCard({ quote }: { quote: Quote }) {
           {`Valid until ${formatDayMonthYear(quote.validUntil)}${left ? ` · ${left}` : ""}`}
         </AppText>
       ) : null}
+      {hasPlan(quote) ? (
+        <AppText weight="semibold" cls="text-[13px] text-body mt-2 text-center">
+          {planSummary(quote.instalments, quote.currency)}
+        </AppText>
+      ) : null}
       <View style={tw`mt-3`}>
         <QuoteStatusBadge status={quote.status} />
       </View>
     </View>
+  );
+}
+
+/** A quote paid in instalments (payment 1 when the contract is signed, then monthly). */
+const hasPlan = (q: Quote) => q.paymentPlan === "INSTALMENTS" && (q.instalments?.length ?? 0) > 1;
+
+/** Small list of the payments (amounts include VAT). */
+function PaymentPlan({ quote }: { quote: Quote }) {
+  const list = quote.instalments ?? [];
+  return (
+    <>
+      <SectionTitle>Payment plan</SectionTitle>
+      <View style={tw`bg-white rounded-[14px] border border-line`}>
+        {list.map((i, idx) => (
+          <View key={i.number}>
+            {idx > 0 ? <View style={tw`h-px bg-line`} /> : null}
+            <View style={tw`px-3 py-3 flex-row items-center`}>
+              <View style={tw`flex-1`}>
+                <AppText weight="semibold" cls="text-[13px] text-ink">
+                  {`Payment ${i.number} of ${list.length}`}
+                </AppText>
+                <AppText weight="medium" cls="text-xs text-muted mt-0.5">
+                  {`${i.percent}% · ${i.number === 1 ? "when you sign" : "monthly"}`}
+                </AppText>
+              </View>
+              <AppText weight="bold" cls="ml-2 text-sm text-ink">
+                {money(i.amount, quote.currency)}
+              </AppText>
+            </View>
+          </View>
+        ))}
+      </View>
+      <AppText weight="medium" cls="text-xs text-placeholder mt-1.5">
+        Amounts include VAT.
+      </AppText>
+    </>
   );
 }
 
@@ -275,7 +322,11 @@ function StatusNote({ quote }: { quote: Quote }) {
     const on = quote.acceptedAt ? ` on ${formatDayMonthYear(quote.acceptedAt)}` : "";
     text =
       quote.kind === "INSTALLATION"
-        ? quote.invoiceId
+        ? quote.invoice?.status === "PAID"
+          ? quote.paymentPlan === "INSTALMENTS"
+            ? `Quote accepted${on}. Your first payment is received and your plan is active. Your installation and visits are booked; the next payments are in Invoices.`
+            : `Quote accepted${on}. Your plan is paid and active. Your installation and visits are booked.`
+          : quote.invoiceId
           ? `Quote accepted${on}. Your contract is signed. Pay your invoice to confirm the plan and book the installation.`
           : `Quote accepted${on}. Next, sign your contract to confirm your maintenance plan. After you sign, you pay the invoice and we book the installation.`
         : needsRepairSignature(quote)
@@ -310,11 +361,11 @@ function StatusNote({ quote }: { quote: Quote }) {
  * After an installation quote is accepted the backend creates the contract that has to be signed;
  * once it is signed the invoice exists and has to be paid.
  */
-function ContractLink({ contractId, hasInvoice }: { contractId: string; hasInvoice: boolean }) {
+function ContractLink({ contractId, hasInvoice, paid }: { contractId: string; hasInvoice: boolean; paid: boolean }) {
   return (
     <View style={tw`mt-3`}>
       <GradientButton
-        text={hasInvoice ? "View and pay invoice" : "Sign your contract"}
+        text={hasInvoice ? (paid ? "View invoices" : "View and pay invoice") : "Sign your contract"}
         height={48}
         icon="description_outlined"
         onPress={() =>

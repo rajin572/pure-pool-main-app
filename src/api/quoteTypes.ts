@@ -32,6 +32,16 @@ export interface QuoteTerms {
   clauses: { title: string; paragraphs: string[] }[];
 }
 
+export type PaymentPlan = "SINGLE" | "INSTALMENTS";
+
+/** One payment of an instalment plan (quote). `amount` includes VAT, `net` does not. Payment 1 is 50 %, then 5 x 10 %. */
+export interface QuoteInstalment {
+  number: number;
+  percent: number;
+  amount: number;
+  net: number;
+}
+
 export interface Quote {
   _id: string;
   id?: string;
@@ -59,10 +69,15 @@ export interface Quote {
   declinedAt?: string;
   declineReason?: QuoteDeclineReason;
   declineNote?: string;
+  /** how the customer pays: once, or in 6 payments (instalments) */
+  paymentPlan?: PaymentPlan;
+  instalments?: QuoteInstalment[];
   signatureRequired?: boolean;
   repairBillingStatus?: string;
   contractId?: string;
   invoiceId?: string;
+  /** The quote's invoice (detail endpoint): whether it is paid. */
+  invoice?: { _id: string; number: string; status: string; total: number; dueAt?: string; paidAt?: string } | null;
   /** detail only */
   technician?: QuoteTechnician | null;
   /** detail only */

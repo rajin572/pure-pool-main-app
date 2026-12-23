@@ -25,13 +25,14 @@ const targetOf = (item: NotificationItem): Href | undefined => {
   if (!item.resourceId) return undefined;
   if (item.resourceType === "Quote") return `/(main)/quote-details?quoteId=${item.resourceId}` as Href;
   if (item.resourceType === "Contract") return `/(main)/contract-details?contractId=${item.resourceId}` as Href;
+  if (item.resourceType === "WarrantyClaim") return `/(main)/warranty-claim?claimId=${item.resourceId}` as Href;
   return undefined;
 };
 
 /**
  * New screen (opened from the Home bell), built from the Documents list card and the Home "+ Add Pool" link style.
  * GET /notifications (paginated), tap = PATCH /:id/read, "Mark all as read" = POST /read-all.
- * A tap marks the row as read and opens the quote / contract it points to; other types are wired in later tasks.
+ * A tap marks the row as read and opens the quote / contract / warranty claim it points to; other types are wired in later tasks.
  */
 export default function NotificationsScreen() {
   const [limit, setLimit] = useState(PAGE);

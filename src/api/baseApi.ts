@@ -97,7 +97,7 @@ const baseQueryWithAuth: Query = async (args, api, extra) => {
 };
 
 /** Every cache tag; pull-to-refresh invalidates them all. */
-export const TAG_TYPES = ["Auth", "Onboarding", "Notification", "Plan", "Pool", "Document", "Contract", "Quote", "Invoice", "VisitReport", "ServiceRequest", "Conversation"] as const;
+export const TAG_TYPES = ["Auth", "Onboarding", "Notification", "Plan", "Pool", "Document", "Contract", "Quote", "Invoice", "VisitReport", "ServiceRequest", "WarrantyClaim", "Conversation"] as const;
 
 export const baseApi = createApi({
   reducerPath: "api",

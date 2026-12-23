@@ -72,6 +72,10 @@ export const ENDPOINTS = {
   serviceRequest: (id: string) => `service-requests/${id}`,
   serviceRequestCancel: (id: string) => `service-requests/${id}/cancel`,
 
+  // warranty claims
+  warrantyClaims: "warranty-claims",
+  warrantyClaim: (id: string) => `warranty-claims/${id}`,
+
   // support chat
   conversations: "conversations",
   conversationMessages: (id: string) => `conversations/${id}/messages`,

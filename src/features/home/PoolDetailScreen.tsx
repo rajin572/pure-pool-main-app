@@ -37,6 +37,7 @@ import { currentContract, planName } from "@/features/contracts/contractView";
 import { formatDayMonthYear } from "@/lib/format";
 import { usePullRefresh } from "@/lib/pullRefresh";
 import { Previewable } from "@/components/ui/ImageViewer";
+import { openWarranty } from "@/features/warranty/warrantyNav";
 
 const GREEN = colors.success;
 
@@ -104,6 +105,11 @@ export default function PoolDetailScreen() {
             >
               <Equipment items={installed} />
             </QueryState>
+            <Pressable onPress={() => openWarranty(id)} style={tw`pt-2 items-center`}>
+              <AppText weight="bold" cls="text-[13px] text-primary">
+                Warranty and fault reports
+              </AppText>
+            </Pressable>
             {contract ? (
               <>
                 <View style={tw`h-4`} />

@@ -2,6 +2,7 @@ import { View } from "react-native";
 import { useGetInvoicesQuery } from "@/api/invoiceApi";
 import type { Invoice, InvoiceDisplayStatus, InvoiceWhatFor } from "@/api/invoiceTypes";
 import { AppText } from "@/components/ui/AppText";
+import { paymentOfText } from "./instalmentView";
 import tw from "@/lib/tailwind";
 
 export { money } from "@/features/quotes/quoteView";
@@ -12,8 +13,17 @@ const WHAT_FOR_LABEL: Record<InvoiceWhatFor, string> = {
   EXTRA_WORK: "Extra work",
 };
 
-/** Row subtitle: the first line item, else the invoice category (`whatFor` is an enum, not free text). */
-export const invoiceSubtitle = (i: Invoice) => i.lineItems?.[0]?.description || WHAT_FOR_LABEL[i.whatFor] || "";
+/** "Plan instalment" for a payment of an instalment plan, else "" */
+export const invoiceKindLabel = (i: Invoice) => (i.kind === "INSTALMENT" ? "Plan instalment" : "");
+
+/** "Plan instalment · Payment 2 of 6"; the first payment invoice (kind INSTALLATION / RENEWAL) only gets "Payment 1 of 6". */
+export const planPaymentText = (i: Invoice) => [invoiceKindLabel(i), paymentOfText(i)].filter(Boolean).join(" · ");
+
+/** Row subtitle: the first line item, else the invoice category (`whatFor` is an enum, not free text); plan payments say which one they are. */
+export const invoiceSubtitle = (i: Invoice) =>
+  [i.kind === "INSTALMENT" ? "" : i.lineItems?.[0]?.description || WHAT_FOR_LABEL[i.whatFor] || "", planPaymentText(i)]
+    .filter(Boolean)
+    .join(" · ");
 
 export const poolNameOf = (i: Invoice) => (i.poolId && typeof i.poolId === "object" ? i.poolId.name : undefined);
 

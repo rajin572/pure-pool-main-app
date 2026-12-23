@@ -11,7 +11,7 @@ import QueryState from "@/components/ui/QueryState";
 import ScreenHeader from "@/components/ui/ScreenHeader";
 import { formatDayMonthYear } from "@/lib/format";
 import tw, { colors } from "@/lib/tailwind";
-import { InvoiceStatusBadge, money, poolNameOf, TOTAL_CARD } from "./invoiceView";
+import { InvoiceStatusBadge, money, planPaymentText, poolNameOf, TOTAL_CARD } from "./invoiceView";
 import { CARD_PAYMENTS_ENABLED, usePayInvoice } from "./usePayInvoice";
 
 /** Port of feature/payments/invoice_details_screen.dart (GET /invoices/:id, card payment of an ISSUED invoice). The PDF is downloaded and shared (GET /invoices/:id/pdf). */
@@ -112,6 +112,11 @@ function InvoiceBody({ invoice }: { invoice: Invoice }) {
           <InvoiceStatusBadge status={invoice.displayStatus} />
         </View>
       </View>
+      {planPaymentText(invoice) ? (
+        <AppText weight="semibold" cls="text-[13px] text-body mt-3">
+          {planPaymentText(invoice)}
+        </AppText>
+      ) : null}
       {pool ? (
         <AppText weight="medium" cls="text-[13px] text-muted mt-3">
           {`Pool: ${pool}`}

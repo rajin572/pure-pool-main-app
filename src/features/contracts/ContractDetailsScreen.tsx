@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams, type Href } from "expo-router";
 import { Fragment, useState } from "react";
 import { ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -11,6 +11,7 @@ import LabeledField from "@/components/ui/LabeledField";
 import PdfDownloadButton from "@/components/ui/PdfDownloadButton";
 import QueryState from "@/components/ui/QueryState";
 import ScreenHeader from "@/components/ui/ScreenHeader";
+import { InstalmentSchedule, instalmentState, planSummary } from "@/features/payments/instalmentView";
 import { AuthCheckbox } from "@/features/auth/components";
 import { useAuth } from "@/hooks/useAuth";
 import { getErrorMessage } from "@/lib/errors";
@@ -42,6 +43,7 @@ export default function ContractDetailsScreen() {
               <Summary contract={contract} />
               <View style={tw`h-4`} />
               <Details contract={contract} />
+              <PaymentSchedule contract={contract} />
               <Inclusions contract={contract} />
               {contract.signedAt ? <SignedInfo contract={contract} /> : null}
               {canSign ? <SignForm contract={contract} /> : null}
@@ -124,12 +126,42 @@ function Details({ contract: c }: { contract: Contract }) {
     ["Term", termText(c) || "—"],
     ["Visits included", visits !== undefined ? String(visits) : "—"],
     ["Price", `${priceText(c)} / year`],
+    ...(isPlan(c) ? ([["Payment", `${c.instalments?.length} payments`]] as [string, string][]) : []),
   ];
   return (
     <>
       <SectionTitle text="Contract Details" />
       <View style={tw`h-1.5`} />
       <Card rows={rows} />
+    </>
+  );
+}
+
+const isPlan = (c: Contract) => c.paymentPlan === "INSTALMENTS" && (c.instalments?.length ?? 0) > 1;
+
+/** Instalment plan: payment 1 when the contract is signed, then monthly; each is invoiced 7 days before it is due. */
+function PaymentSchedule({ contract: c }: { contract: Contract }) {
+  if (!isPlan(c)) return null;
+  const list = c.instalments ?? [];
+  const afterFirst = list[0] && instalmentState(list[0]) !== "PAID" && !list.some((i) => i.dueAt);
+  return (
+    <>
+      <View style={tw`h-4`} />
+      <SectionTitle text="Payment Schedule" />
+      <AppText weight="semibold" cls="text-[13px] text-body mt-1">
+        {planSummary(list, c.currency, c.signedAt ? "first" : "when you sign")}
+      </AppText>
+      <View style={tw`h-2`} />
+      <InstalmentSchedule
+        instalments={list}
+        currency={c.currency}
+        onOpenInvoice={(id) => router.push({ pathname: "/(main)/invoice-details", params: { id } } as unknown as Href)}
+      />
+      <AppText weight="medium" cls="text-xs text-placeholder mt-1.5">
+        {afterFirst
+          ? "The due dates of payments 2 to 6 are set once your first payment is made. Amounts include VAT."
+          : "Each payment is invoiced 7 days before it is due. Amounts include VAT."}
+      </AppText>
     </>
   );
 }

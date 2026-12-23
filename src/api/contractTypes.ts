@@ -20,6 +20,20 @@ export interface ContractInvoiceRef {
   status?: string;
   total?: number;
   dueAt?: string;
+  paidAt?: string;
+}
+
+/** One payment of the contract's plan. Due dates of payments 2..6 are set once payment 1 is paid; each is invoiced 7 days before it is due. */
+export interface ContractInstalment {
+  number: number;
+  percent: number;
+  /** includes VAT */
+  amount: number;
+  net: number;
+  dueAt?: string;
+  issuedAt?: string;
+  /** populated once invoiced, else null */
+  invoiceId?: ContractInvoiceRef | string | null;
 }
 
 /** `GET /contracts` row and `GET /contracts/:id` data (customer view). */
@@ -41,6 +55,9 @@ export interface Contract {
   signedAt?: string;
   /** null while the contract has no end date */
   daysLeft: number | null;
+  /** details call only */
+  paymentPlan?: "SINGLE" | "INSTALMENTS";
+  instalments?: ContractInstalment[];
   /** populated on the details call only */
   invoiceId?: ContractInvoiceRef | string | null;
 }

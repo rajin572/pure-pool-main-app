@@ -58,7 +58,10 @@ export default function ProfileScreen() {
     },
     {
       title: "POOLS",
-      items: [{ icon: { lib: "flutter", name: "sell_outlined" }, label: "My Pools", onTap: () => go("/(main)/my-pools") }],
+      items: [
+        { icon: { lib: "flutter", name: "sell_outlined" }, label: "My Pools", onTap: () => go("/(main)/my-pools") },
+        { icon: { lib: "flutter", name: "diamond" }, label: "Warranty", onTap: () => go("/(main)/warranty") },
+      ],
     },
     {
       title: "BILLING",

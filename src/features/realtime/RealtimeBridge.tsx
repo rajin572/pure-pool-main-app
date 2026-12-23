@@ -37,6 +37,8 @@ export default function RealtimeBridge() {
       dispatch(baseApi.util.invalidateTags(["Notification"]));
       // payment confirmed / failed: the invoice changed on the server
       if (n?.resourceType === "Invoice") dispatch(baseApi.util.invalidateTags(["Invoice"]));
+      // the office changed a warranty claim (status, note, resolution)
+      if (n?.resourceType === "WarrantyClaim") dispatch(baseApi.util.invalidateTags(["WarrantyClaim"]));
       // the open chat shows its own new messages: no toast for them
       const inThisChat = n?.resourceType === "Conversation" && n.resourceId === activeConversationId();
       if (n?.title && !inThisChat) successMsg(n.title);
@@ -47,7 +49,7 @@ export default function RealtimeBridge() {
     const onConnect = () => {
       if (!dropped) return;
       dropped = false;
-      dispatch(baseApi.util.invalidateTags(["Notification", "Conversation", "Invoice"]));
+      dispatch(baseApi.util.invalidateTags(["Notification", "Conversation", "Invoice", "WarrantyClaim"]));
     };
 
     socket.on("notification:new", onNotification);
